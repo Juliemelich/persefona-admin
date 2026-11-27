@@ -1,0 +1,259 @@
+/*
+ * Design tokens of the Persefona administration.
+ *
+ * The palette and the public site's role tokens below are copied verbatim from
+ * the `@theme` block of `persefona-webapp/src/app.css` - keep every name and
+ * value in sync with it. The admin role tokens on top of them are the only
+ * colours components here paint with.
+ *
+ * CONTRAST RULE (from the public site): the brand orange is 1.9:1 against
+ * white, so it is NEVER text on a light ground and never a surface for white
+ * text. It is a surface or accent only, with dark text on it. Text and links
+ * on light grounds use `--color-brand-700` (5.66:1 on white).
+ */
+
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@theme {
+  /*
+   * ADMIN ROLE TOKENS, named after the surface they belong to and the role of
+   * the colour on it, as on the public site. Contrast is WCAG 2.x, measured
+   * from the oklch values in sRGB.
+   */
+
+  /* Page ground behind the shell and the login card. */
+  --color-admin-canvas: var(--color-gray-50);
+  /* Headings and body text. 16.25:1 on gray-50, 17.01:1 on white. */
+  --color-admin-canvas-fg: var(--color-ink-900);
+  /* Secondary text and hints. 6.11:1 on gray-50, 6.40:1 on white. */
+  --color-admin-canvas-muted: var(--color-gray-600);
+
+  /* Raised surfaces: the header bar and the login card. */
+  --color-admin-surface: var(--color-white);
+  /* Hairline around and between surfaces. Decorative, the content carries the structure. */
+  --color-admin-surface-border: var(--color-gray-200);
+  /* Hover fill of a quiet control on a surface. ink-900 on it 15.42:1. */
+  --color-admin-surface-hover: var(--color-gray-100);
+  /* Brand accent stripe on the top edge of the header. Decorative only. */
+  --color-admin-surface-accent: var(--color-brand-500);
+
+  /* Edge of an input. Has to hold the 3:1 of a control boundary: 3.87:1 on white. */
+  --color-admin-control-border: var(--color-gray-500);
+
+  /* Links and accent text on light grounds. 5.66:1 on white, 5.41:1 on gray-50. */
+  --color-admin-accent: var(--color-brand-700);
+  /* Focus ring, read by `:focus-visible` below. 5.66:1 on white, 5.41:1 on gray-50. */
+  --color-admin-focus: var(--color-brand-700);
+
+  /* Primary button: brand orange surface, dark label - never a light label on orange. */
+  /* ink-900 on brand-500 8.77:1. */
+  --color-admin-btn: var(--color-brand-500);
+  --color-admin-btn-fg: var(--color-ink-900);
+  /* ink-900 on brand-600 5.75:1. */
+  --color-admin-btn-hover: var(--color-brand-600);
+  --color-admin-btn-hover-fg: var(--color-ink-900);
+
+  /* Error message text. 6.58:1 on white, 6.06:1 on error-50. */
+  --color-admin-error: var(--color-error-700);
+  /* Fill of an error alert. */
+  --color-admin-error-surface: var(--color-error-50);
+  /* Edge of an invalid input and of an error alert. 4.83:1 on white. */
+  --color-admin-error-border: var(--color-error-600);
+
+  /*
+   * ---------------------------------------------------------------------------
+   * Copied verbatim from persefona-webapp/src/app.css (`@theme` colour tokens).
+   * ---------------------------------------------------------------------------
+   */
+
+  /* Neutralni skala - tepla, navazuje na sedou z loga */
+  --color-gray-25: oklch(99.2% 0.002 85);
+  --color-gray-50: oklch(98.4% 0.003 85);
+  --color-gray-100: oklch(96.6% 0.004 85);
+  --color-gray-200: oklch(93.2% 0.006 85);
+  --color-gray-300: oklch(86.5% 0.007 85);
+  --color-gray-400: oklch(73.5% 0.008 85);
+  --color-gray-500: oklch(60.5% 0.008 85);
+  --color-gray-600: oklch(48.5% 0.007 85);
+  --color-gray-700: oklch(40.5% 0.006 85);
+  --color-gray-800: oklch(32% 0.005 85);
+  --color-gray-900: oklch(25.5% 0.004 85);
+
+  /* Znackova oranzova. 500 = presna barva z loga (#F9B000). */
+  --color-brand-25: oklch(99% 0.012 85);
+  --color-brand-50: oklch(97.6% 0.026 85);
+  --color-brand-100: oklch(94.5% 0.056 85);
+  --color-brand-200: oklch(90% 0.09 85);
+  --color-brand-300: oklch(85% 0.125 85);
+  --color-brand-500: oklch(79.5% 0.157 76.5);
+  --color-brand-600: oklch(68% 0.135 70);
+  --color-brand-700: oklch(52% 0.108 66);
+  --color-brand-800: oklch(42% 0.088 64);
+  /* #4A3410 - secondary text on a brand orange surface in the light theme. */
+  --color-brand-900: oklch(34.27% 0.059 76.4);
+  --color-brand-950: oklch(25% 0.05 62);
+
+  /* Light theme shades, each a step of its own (original hex in the comment). */
+  --color-rust-600: oklch(62.14% 0.148 55.3); /* #C86A12 */
+  --color-rust-700: oklch(54.41% 0.13 54.5); /* #A8570E */
+  --color-sand-50: oklch(97.86% 0.016 79.4); /* #FEF7EC */
+  --color-sand-100: oklch(95.96% 0.032 81); /* #FDF0DA */
+  --color-taupe-500: oklch(55.02% 0.024 76.4); /* #7A7062 */
+  --color-taupe-600: oklch(45.53% 0.024 74.4); /* #5F5548 */
+  --color-taupe-800: oklch(34.18% 0.015 67.3); /* #3E3730 */
+
+  /* Kremove plochy sekci */
+  --color-cream-50: oklch(98.6% 0.011 85);
+  --color-cream-100: oklch(96.4% 0.024 85);
+  --color-cream-200: oklch(92.8% 0.036 85);
+  --color-cream-300: oklch(88% 0.048 85);
+
+  /* Card surfaces. */
+  --color-card-warm: oklch(93.14% 0.029 82.6);
+  --color-card-light: oklch(99.45% 0.006 84.6);
+
+  /* Decorative step rule. */
+  --color-rule-2: oklch(89.89% 0.038 83);
+
+  /* Warm dark surfaces. 900 is the darkest. */
+  --color-ink-900: oklch(22.78% 0.018 70);
+  --color-ink-800: oklch(25.54% 0.021 67);
+  --color-ink-700: oklch(31.09% 0.027 66.6);
+  --color-ink-650: oklch(34.55% 0.03 62.5);
+
+  /* Warm mid brown. Not a semantic colour. */
+  --color-caramel: oklch(45% 0.055 65);
+
+  /* Stavove barvy */
+  --color-success-50: oklch(97.9% 0.022 160);
+  --color-success-300: oklch(84.5% 0.148 158);
+  --color-success-700: oklch(51% 0.122 157);
+
+  --color-warning-50: oklch(98.5% 0.02 92);
+  --color-warning-300: oklch(85.9% 0.15 85);
+  --color-warning-700: oklch(53.9% 0.156 43);
+
+  --color-error-50: oklch(97.3% 0.012 24);
+  --color-error-300: oklch(80.1% 0.109 25);
+  --color-error-600: oklch(57.6% 0.209 29);
+  --color-error-700: oklch(50% 0.182 30);
+
+  /* Helpline "open now" state. */
+  --color-ok: oklch(52.85% 0.106 154.6);
+
+  /* Public site role tokens (its dark-theme values, as they stand in its `@theme`). */
+  --color-page: var(--color-cream-50);
+  --color-page-accent: var(--color-brand-700);
+  --color-page-display: var(--color-brand-700);
+  --color-page-focus: var(--color-brand-700);
+  --color-chip: var(--color-cream-200);
+  --color-tabs-plane: var(--color-cream-100);
+
+  --color-hero: var(--color-ink-800);
+  --color-hero-fg: var(--color-cream-50);
+  --color-hero-muted: color-mix(in oklab, var(--color-cream-50) 75%, transparent);
+  --color-hero-lede: color-mix(in oklab, var(--color-cream-50) 85%, transparent);
+  --color-hero-meta: color-mix(in oklab, var(--color-cream-50) 70%, transparent);
+  --color-hero-faint: color-mix(in oklab, var(--color-cream-50) 40%, transparent);
+  --color-hero-nav: color-mix(in oklab, var(--color-cream-50) 85%, transparent);
+  --color-hero-nav-current: transparent;
+  --color-hero-accent: var(--color-brand-500);
+  --color-hero-display: var(--color-brand-500);
+  --color-hero-link: var(--color-cream-50);
+  --color-hero-kicker: var(--color-cream-50);
+  --color-hero-border: color-mix(in oklab, var(--color-cream-50) 15%, transparent);
+  --color-hero-hover: color-mix(in oklab, var(--color-cream-50) 10%, transparent);
+  --color-hero-outline: color-mix(in oklab, var(--color-cream-50) 30%, transparent);
+  --color-hero-outline-hover-fg: var(--color-ink-900);
+  --color-hero-decor: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+  --color-hero-focus: var(--color-brand-500);
+  --color-hero-veil: var(--color-ink-900);
+  --color-hero-btn: var(--color-brand-500);
+  --color-hero-btn-fg: var(--color-brand-950);
+  --color-hero-btn-hover: var(--color-brand-600);
+  --color-hero-btn-hover-fg: var(--color-brand-950);
+  --color-hero-tag: transparent;
+  --color-hero-tag-border: color-mix(in oklab, var(--color-cream-50) 18%, transparent);
+  --color-hero-tag-fg: color-mix(in oklab, var(--color-cream-50) 85%, transparent);
+  --color-hero-tab: color-mix(in oklab, var(--color-cream-50) 7%, transparent);
+  --color-hero-tab-hover: color-mix(in oklab, var(--color-cream-50) 12%, transparent);
+  --color-hero-tab-border: color-mix(in oklab, var(--color-cream-50) 20%, transparent);
+  --color-hero-tab-kicker: color-mix(in oklab, var(--color-cream-50) 65%, transparent);
+  --color-hero-tab-fg: color-mix(in oklab, var(--color-cream-50) 80%, transparent);
+
+  --color-hero-card: var(--color-cream-50);
+  --color-hero-card-label: var(--color-gray-700);
+  --color-hero-card-muted: var(--color-gray-600);
+  --color-hero-card-border: color-mix(in oklab, var(--color-ink-900) 15%, transparent);
+  --color-hero-card-btn: var(--color-ink-900);
+  --color-hero-card-btn-fg: var(--color-cream-50);
+  --color-hero-card-btn-hover: var(--color-brand-500);
+  --color-hero-card-btn-hover-fg: var(--color-brand-950);
+  --color-hero-card-focus: var(--color-brand-700);
+
+  --color-cta: var(--color-ink-800);
+  --color-cta-fg: var(--color-cream-50);
+  --color-cta-display: var(--color-brand-500);
+  --color-cta-muted: color-mix(in oklab, var(--color-cream-50) 68%, transparent);
+  --color-cta-link: color-mix(in oklab, var(--color-cream-50) 80%, transparent);
+  --color-cta-link-strong: color-mix(in oklab, var(--color-cream-50) 85%, transparent);
+  --color-cta-btn: var(--color-brand-500);
+  --color-cta-btn-fg: var(--color-ink-900);
+  --color-cta-btn-hover: var(--color-cream-50);
+  --color-cta-btn-hover-fg: var(--color-ink-900);
+  --color-cta-band-btn: var(--color-brand-500);
+  --color-cta-band-btn-fg: var(--color-brand-950);
+  --color-cta-band-btn-hover: var(--color-brand-600);
+  --color-cta-band-btn-hover-fg: var(--color-brand-950);
+  --color-cta-focus: var(--color-brand-500);
+
+  --color-dialog-header: var(--color-ink-800);
+  --color-dialog-header-fg: var(--color-cream-50);
+  --color-dialog-header-accent: var(--color-brand-500);
+  --color-dialog-header-decor: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+  --color-dialog-header-outline: color-mix(in oklab, var(--color-cream-50) 30%, transparent);
+  --color-dialog-header-outline-hover-fg: var(--color-ink-900);
+  --color-dialog-header-tag: transparent;
+  --color-dialog-header-tag-border: color-mix(in oklab, var(--color-cream-50) 18%, transparent);
+  --color-dialog-header-tag-fg: color-mix(in oklab, var(--color-cream-50) 85%, transparent);
+  --color-dialog-header-focus: var(--color-brand-500);
+
+  --color-entry-change: var(--color-ink-800);
+  --color-entry-change-fg: var(--color-cream-50);
+  --color-entry-change-muted: color-mix(in oklab, var(--color-cream-50) 68%, transparent);
+  --color-entry-change-accent: var(--color-brand-500);
+
+  --color-crisis: var(--color-ink-900);
+  --color-crisis-fg: var(--color-cream-50);
+  --color-crisis-muted: color-mix(in oklab, var(--color-cream-50) 80%, transparent);
+  --color-crisis-accent: var(--color-brand-500);
+  --color-crisis-outline: color-mix(in oklab, var(--color-cream-50) 30%, transparent);
+  --color-crisis-outline-hover-fg: var(--color-ink-900);
+  --color-crisis-focus: var(--color-brand-500);
+
+  --shadow-xs: 0 1px 2px 0 oklch(25.5% 0.004 85 / 0.05);
+  --shadow-sm: 0 1px 2px 0 oklch(25.5% 0.004 85 / 0.1);
+}
+
+@layer components {
+  .label {
+    @apply block text-sm leading-5 font-medium text-admin-canvas-fg;
+  }
+
+  /* Skip link - visible only once it receives keyboard focus. */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-admin-surface focus:px-4 focus:py-3 focus:font-semibold focus:text-admin-accent focus:shadow-sm;
+  }
+}
+
+body {
+  @apply bg-admin-canvas text-admin-canvas-fg antialiased;
+}
+
+/* A visible focus is mandatory here - never remove it without a replacement. */
+:focus-visible {
+  @apply outline-2 outline-offset-2;
+
+  outline-color: var(--color-admin-focus);
+}

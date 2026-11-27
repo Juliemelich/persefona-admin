@@ -1,0 +1,48 @@
+# persefona-admin
+
+Administration of Persefona: a SvelteKit SPA (`adapter-static`, `fallback: 'index.html'`,
+`ssr = false`). The current scope is the login page and an empty shell shown after login.
+
+## Setup
+
+```sh
+npm ci
+cp .env.example .env   # then set PUBLIC_API_BASE_URL
+npm run dev
+```
+
+`PUBLIC_API_BASE_URL` is the origin of `persefona-api` without a trailing slash, e.g.
+`http://localhost:3001` locally and `https://api.persefona.cz` in production (the admin runs on
+`https://admin.persefona.cz`).
+
+Local ports are fixed to avoid colliding with M2safe: admin 5174, API 3001,
+PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must include
+`http://localhost:5174` for the local admin.
+
+## Scripts
+
+- `npm run dev` / `npm run build` / `npm run preview`
+- `npm run lint` - Prettier check and ESLint
+- `npm run check` - `svelte-check` (TypeScript strict)
+- `npm run test:unit` - Vitest; `npm run test:e2e` - Playwright
+
+## Authentication
+
+- The session lives in Secure, HttpOnly, SameSite=Lax cookies set by the API. The app never sees
+  or stores a token - nothing goes to `localStorage` or `sessionStorage`.
+- Every request goes through `src/lib/api/fetch.ts` with `credentials: 'include'`. Every mutating
+  request (anything but GET/HEAD/OPTIONS) sends `X-Requested-With: XMLHttpRequest`, which the API
+  requires in place of a CSRF token.
+- Login posts to `POST /v1/auth/staff/login`, then confirms the session with
+  `GET /v1/auth/staff/userinfo`. Any 401 immediately clears the signed-in user and navigates to
+  `/login` (no refresh or retry); on `/login` itself it only clears the user, so the login error
+  can render. Logout is `POST /v1/auth/staff/logout`.
+- The root `+layout.ts` guards every route by asking the API for the session on each load, even
+  when a user is cached in memory: without a session it redirects to `/login`, and `/login` with a
+  session redirects to `/`.
+
+## Design
+
+`src/app.css` holds the colour tokens of `persefona-webapp/src/app.css` verbatim plus
+admin role tokens (`--color-admin-*`) on top of them; components paint only with the role tokens.
+The brand orange is a surface or accent, never text on a light ground. The UI targets WCAG 2.2 AA.
