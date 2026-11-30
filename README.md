@@ -34,9 +34,12 @@ PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must inclu
   request (anything but GET/HEAD/OPTIONS) sends `X-Requested-With: XMLHttpRequest`, which the API
   requires in place of a CSRF token.
 - Login posts to `POST /v1/auth/staff/login`, then confirms the session with
-  `GET /v1/auth/staff/userinfo`. Any 401 immediately clears the signed-in user and navigates to
-  `/login` (no refresh or retry); on `/login` itself it only clears the user, so the login error
-  can render. Logout is `POST /v1/auth/staff/logout`.
+  `GET /v1/auth/staff/userinfo`. Logout is `POST /v1/auth/staff/logout`.
+- A 401 from any other endpoint triggers one `POST /v1/auth/staff/refresh` (credentials included,
+  `X-Requested-With` set) and, if it succeeds, one retry of the original request. Concurrent 401s
+  share the same in-flight refresh. If the refresh fails, or the retry returns 401 again, the
+  signed-in user is cleared and the app navigates to `/login`; on `/login` itself it only clears
+  the user, so the login error can render. 401s from login, refresh and logout are never refreshed.
 - The root `+layout.ts` guards every route by asking the API for the session on each load, even
   when a user is cached in memory: without a session it redirects to `/login`, and `/login` with a
   session redirects to `/`.
