@@ -23,6 +23,12 @@ Use admin 5174, API `PUBLIC_API_BASE_URL=http://localhost:3001`, PostgreSQL 5434
 
 Copy the complete color-token names/values from the `@theme` block of `persefona-webapp/src/app.css`; preserve names and define admin surface roles on top. Follow the public site's contrast rules: brand orange is a surface/accent, not text on light backgrounds. Keep the interface simple, clear, and minimalist. WCAG 2.2 AA applies, including keyboard navigation, visible focus, labels, and error states.
 
+## Article content contract
+
+The API `content_html` allowlist is exactly `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No other elements or attributes are allowed.
+
+When article editing is implemented, TipTap extensions and marks must match this API allowlist exactly. The editor configuration and API sanitizer are one binding contract: do not enable formatting the API will remove, and do not broaden the API without updating the editor and both repositories' tests and documentation together.
+
 ## Commands and Git
 
 Use the reference package scripts; required checks are `npm run lint` and `npm run check`. Work on local `main`; do not create branches, configure remotes, access GitHub, or push. Stage reviewed changes and show the staged diff; commit only after explicit user approval. Do not put secrets in tracked files. `npm run dev` should be started only when requested for verification and stopped afterward.
