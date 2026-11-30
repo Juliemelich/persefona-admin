@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AdminArticle } from '../../types/article'
+import { get_all_articles, get_articles } from './articles'
+
+vi.mock('$env/dynamic/public', () => ({
+  env: { PUBLIC_API_BASE_URL: 'https://api.example.test' },
+}))
+vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/paths', () => ({ resolve: (path: string) => path }))
+vi.mock('$app/state', () => ({ navigating: { to: null } }))
+
+function make_article(id: number): AdminArticle {
+  return {
+    id: String(id),
+    author_id: 1,
+    status: 'draft',
+    language: 'cs',
+    slug: `clanek-${id}`,
+    title: `Článek ${id}`,
+    perex: '',
+    content_html: '',
+    reading_minutes: 1,
+    is_machine_translated: false,
+    cover_image_url: null,
+    cover_image_alt: null,
+    published_at: null,
+    created_at: '2026-01-02T03:04:05Z',
+    updated_at: '2026-01-02T03:04:05Z',
+  }
+}
+
+function make_articles(first_id: number, count: number) {
+  return Array.from({ length: count }, (_, index) => make_article(first_id + index))
+}
+
+function json_response(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function get_urls(fetch_mock: ReturnType<typeof vi.fn>) {
+  return fetch_mock.mock.calls.map(([url]) => (url as URL).toString())
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('get_articles', () => {
+  it('sends the filters as query parameters with credentials and no X-Requested-With', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: [] }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_articles({ status: 'published', limit: 100, offset: 200 })).resolves.toEqual({
+      data: [],
+    })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe(
+      'https://api.example.test/v1/admin/articles?status=published&limit=100&offset=200'
+    )
+    expect(init.method).toBe('GET')
+    expect(init.credentials).toBe('include')
+    expect(new Headers(init.headers).has('X-Requested-With')).toBe(false)
+  })
+
+  it('sends no query string without filters', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: [] }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await get_articles()
+
+    expect(get_urls(fetch_mock)).toEqual(['https://api.example.test/v1/admin/articles'])
+  })
+})
+
+describe('get_all_articles', () => {
+  it('reads every page until a short one instead of stopping at the 100 limit', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(1, 100) }))
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(101, 100) }))
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(201, 37) }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    const articles = await get_all_articles('draft')
+
+    expect(articles).toHaveLength(237)
+    expect(articles.map((article) => article.id)).toEqual(
+      make_articles(1, 237).map((article) => article.id)
+    )
+    expect(get_urls(fetch_mock)).toEqual([
+      'https://api.example.test/v1/admin/articles?status=draft&limit=100&offset=0',
+      'https://api.example.test/v1/admin/articles?status=draft&limit=100&offset=100',
+      'https://api.example.test/v1/admin/articles?status=draft&limit=100&offset=200',
+    ])
+  })
+
+  it('asks for one more page after exactly 100 articles, since the API reports no total', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(1, 100) }))
+      .mockResolvedValueOnce(json_response(200, { data: [] }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_all_articles('published')).resolves.toHaveLength(100)
+
+    expect(get_urls(fetch_mock)).toEqual([
+      'https://api.example.test/v1/admin/articles?status=published&limit=100&offset=0',
+      'https://api.example.test/v1/admin/articles?status=published&limit=100&offset=100',
+    ])
+  })
+
+  it('makes a single request for an empty list', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: [] }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_all_articles('draft')).resolves.toEqual([])
+
+    expect(fetch_mock).toHaveBeenCalledOnce()
+  })
+
+  it('rejects instead of returning the pages read so far when a later page fails', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(1, 100) }))
+      .mockResolvedValueOnce(json_response(500, { message: 'Internal Server Error' }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_all_articles('draft')).rejects.toMatchObject({ status: 500 })
+
+    expect(fetch_mock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps an article once when it shifts onto the next page between requests', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(1, 100) }))
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(100, 5) }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    const articles = await get_all_articles('draft')
+
+    expect(articles.map((article) => article.id)).toEqual(
+      make_articles(1, 104).map((article) => article.id)
+    )
+  })
+
+  it('rejects rather than looping when a full page brings nothing new', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(json_response(200, { data: make_articles(1, 100) }))
+      )
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_all_articles('draft')).rejects.toThrow('did not advance')
+
+    expect(fetch_mock).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes the abort signal to every page request', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(200, { data: make_articles(1, 100) }))
+      .mockResolvedValueOnce(json_response(200, { data: [] }))
+    vi.stubGlobal('fetch', fetch_mock)
+    const abort_controller = new AbortController()
+
+    await get_all_articles('draft', abort_controller.signal)
+
+    for (const [, init] of fetch_mock.mock.calls as [URL, RequestInit][]) {
+      expect(init.signal).toBe(abort_controller.signal)
+    }
+  })
+})

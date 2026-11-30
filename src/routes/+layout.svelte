@@ -2,6 +2,7 @@
   import '../app.css'
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
+  import { page } from '$app/state'
   import { post_logout } from '$lib/api/auth'
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
@@ -13,6 +14,8 @@
 
   let is_logging_out = $state(false)
   let logout_error = $state('')
+
+  let is_articles_page = $derived(page.url.pathname.startsWith(resolve('/articles')))
 
   async function logout() {
     if (is_logging_out) {
@@ -49,12 +52,29 @@
     <div
       class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8"
     >
-      <a
-        href={resolve('/')}
-        class="rounded-md text-lg leading-7 font-semibold text-admin-canvas-fg hover:text-admin-accent"
-      >
-        Persefona <span class="font-normal text-admin-canvas-muted">administrace</span>
-      </a>
+      <div class="flex flex-wrap items-center gap-6">
+        <a
+          href={resolve('/')}
+          class="rounded-md text-lg leading-7 font-semibold text-admin-canvas-fg hover:text-admin-accent"
+        >
+          Persefona <span class="font-normal text-admin-canvas-muted">administrace</span>
+        </a>
+
+        <nav aria-label="Hlavní navigace">
+          <a
+            href={resolve('/articles')}
+            aria-current={is_articles_page ? 'page' : undefined}
+            class={[
+              'rounded-md font-semibold hover:text-admin-accent',
+              is_articles_page
+                ? 'text-admin-accent underline underline-offset-4'
+                : 'text-admin-canvas-fg',
+            ]}
+          >
+            Články
+          </a>
+        </nav>
+      </div>
 
       <div class="flex items-center gap-3">
         <p class="grid text-end text-sm leading-5">

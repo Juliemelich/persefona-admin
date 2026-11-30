@@ -1,7 +1,8 @@
 # persefona-admin
 
 Administration of Persefona: a SvelteKit SPA (`adapter-static`, `fallback: 'index.html'`,
-`ssr = false`). The current scope is the login page and an empty shell shown after login.
+`ssr = false`). The current scope is the login page, the shell shown after login and the
+read-only list of Czech articles at `/articles`.
 
 ## Setup
 
@@ -43,6 +44,14 @@ PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must inclu
 - The root `+layout.ts` guards every route by asking the API for the session on each load, even
   when a user is cached in memory: without a session it redirects to `/login`, and `/login` with a
   session redirects to `/`.
+
+## Articles
+
+`/articles` lists drafts and published articles in two separate tables from
+`GET /v1/admin/articles?status=…`. The API pages by `limit` (max 100) and `offset` without a
+total, so each status is read page by page until a page comes back shorter than 100. The lists are
+shown only once every page of both has loaded; if any page fails, the page shows an error instead
+of a partial list.
 
 ## Design
 

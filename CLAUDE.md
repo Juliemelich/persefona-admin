@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. Current scope only: login screen and an empty authenticated admin shell. Do not implement article logic, article screens, images, translations, or placeholder screens for future sections.
+SvelteKit SPA administration for Persefona. Stage B adds Czech article management. Current milestone: authenticated article list with drafts and published articles clearly distinguished. Later milestones add article create/edit and lifecycle actions. Do not implement images, English translations, or other website sections.
 
 ## Reference and conventions
 

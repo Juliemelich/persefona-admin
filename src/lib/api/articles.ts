@@ -1,0 +1,57 @@
+import type { AdminArticle, ArticleStatus } from '../../types/article'
+import type { GetArticlesRequest, GetArticlesResponse } from '../../types/api'
+import { api_fetch } from './fetch'
+
+// The largest page the API serves. It reports no total, so a shorter page is the only sign of the
+// last one.
+export const ARTICLES_PAGE_LIMIT = 100
+
+export function get_articles(request: GetArticlesRequest = {}, abort_signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  if (request.status) {
+    params.set('status', request.status)
+  }
+  if (request.limit !== undefined) {
+    params.set('limit', String(request.limit))
+  }
+  if (request.offset !== undefined) {
+    params.set('offset', String(request.offset))
+  }
+
+  const query = params.size > 0 ? `?${params}` : ''
+  return api_fetch<GetArticlesResponse>(`/v1/admin/articles${query}`, {
+    method: 'GET',
+    signal: abort_signal,
+  })
+}
+
+// Walks every page of one status. A failed page rejects the whole call, so a caller never gets a
+// list that silently stops short. An article that moves between pages while they are read (for
+// example after someone else publishes one) is kept once.
+export async function get_all_articles(status: ArticleStatus, abort_signal?: AbortSignal) {
+  const articles = new Map<string, AdminArticle>()
+
+  for (let offset = 0; ; offset += ARTICLES_PAGE_LIMIT) {
+    const { data } = await get_articles(
+      { status, limit: ARTICLES_PAGE_LIMIT, offset },
+      abort_signal
+    )
+
+    const known_count = articles.size
+    for (const article of data) {
+      if (!articles.has(article.id)) {
+        articles.set(article.id, article)
+      }
+    }
+
+    if (data.length < ARTICLES_PAGE_LIMIT) {
+      return [...articles.values()]
+    }
+
+    // A full page with nothing new means the API is not advancing through the offset; stop rather
+    // than request the same page forever.
+    if (articles.size === known_count) {
+      throw new Error(`Article pagination for status "${status}" did not advance at ${offset}.`)
+    }
+  }
+}

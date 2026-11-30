@@ -61,6 +61,16 @@
   /* Edge of an invalid input and of an error alert. 4.83:1 on white. */
   --color-admin-error-border: var(--color-error-600);
 
+  /* Article status badges. Each also carries an icon and a label, never colour alone. */
+  /* Draft: neutral. gray-700 on gray-100 8.17:1; the gray-500 edge 3.51:1 on gray-100. */
+  --color-admin-status-draft: var(--color-gray-100);
+  --color-admin-status-draft-fg: var(--color-gray-700);
+  --color-admin-status-draft-border: var(--color-gray-500);
+  /* Published: success-700 on success-50 5.13:1, 5.41:1 on white for the edge. */
+  --color-admin-status-published: var(--color-success-50);
+  --color-admin-status-published-fg: var(--color-success-700);
+  --color-admin-status-published-border: var(--color-success-700);
+
   /*
    * ---------------------------------------------------------------------------
    * Copied verbatim from persefona-webapp/src/app.css (`@theme` colour tokens).
