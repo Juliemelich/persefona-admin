@@ -2,7 +2,7 @@
 
 Administration of Persefona: a SvelteKit SPA (`adapter-static`, `fallback: 'index.html'`,
 `ssr = false`). The current scope is the login page, the shell shown after login and the
-read-only list of Czech articles at `/articles`.
+list of Czech articles at `/articles` and creating and editing them.
 
 ## Setup
 
@@ -52,6 +52,24 @@ PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must inclu
 total, so each status is read page by page until a page comes back shorter than 100. The lists are
 shown only once every page of both has loaded; if any page fails, the page shows an error instead
 of a partial list.
+
+`/articles/new` creates a draft (`POST /v1/admin/articles`) and `/articles/{id}` edits a draft or a
+published article (`GET`/`PUT /v1/admin/articles/{id}`). Title, perex and content are required on
+every save. The API generates the slug (it stops following the title after the first
+publication), so the app never sends one and only shows the slug the API returns. Unsaved edits
+live only in page memory. Publishing, unpublishing and deleting are not part of this milestone.
+
+The reading time copies the API estimate (`ceil(words / 200)`, at least 1, words counted with every
+tag replaced by a space). The API stores only the number, so an opened article keeps its stored
+value while its body text is unchanged; any change of the text recomputes it, and the editor may
+override it again.
+
+The body editor is TipTap, assembled from individual extensions in `src/lib/tiptap/article-editor.ts`
+(no StarterKit). Its schema must match the API `content_html` allowlist exactly: `p`, `br`,
+`strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote` and `a` with only `href` using `http`,
+`https` or `mailto`. Blockquote and hard break are small local nodes on `@tiptap/core`.
+`src/lib/tiptap/article-editor.svelte.spec.ts` renders every node, mark and attribute of the real
+editor and fails on anything outside that allowlist.
 
 ## Design
 

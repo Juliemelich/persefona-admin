@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { resolve } from '$app/paths'
+  import { RiAddLine } from 'svelte-remixicon'
   import { get_all_articles } from '$lib/api/articles'
   import Alert from '$lib/components/Alert.svelte'
   import ArticleTable from '$lib/components/ArticleTable.svelte'
@@ -49,9 +51,18 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
-  <header class="grid gap-1">
-    <h1 class="text-3xl leading-9.5 font-semibold">Články</h1>
-    <p class="leading-6 text-admin-canvas-muted">Koncepty a publikované články webu Persefona.</p>
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="grid gap-1">
+      <h1 class="text-3xl leading-9.5 font-semibold">Články</h1>
+      <p class="leading-6 text-admin-canvas-muted">Koncepty a publikované články webu Persefona.</p>
+    </div>
+    <a
+      href={resolve('/articles/new')}
+      class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-admin-btn bg-admin-btn px-4 py-2.5 leading-5 font-semibold text-admin-btn-fg shadow-xs transition-colors hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg"
+    >
+      <span aria-hidden="true"><RiAddLine class="size-5" /></span>
+      Nový článek
+    </a>
   </header>
 
   {#if is_loading}

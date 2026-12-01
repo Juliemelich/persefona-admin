@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths'
   import type { AdminArticle, ArticleStatus } from '../../types/article'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Datetime from './Datetime.svelte'
@@ -30,7 +31,12 @@
   {#each articles as article (article.id)}
     <tr>
       <td class="min-w-60">
-        <span class="font-medium text-admin-canvas-fg">{article.title}</span>
+        <a
+          href={resolve('/articles/[id]', { id: article.id })}
+          class="rounded-md font-medium text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+        >
+          {article.title}
+        </a>
       </td>
       <td class="break-all">
         <code class="font-mono text-xs">{article.slug}</code>

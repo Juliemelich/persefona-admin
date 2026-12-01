@@ -5,7 +5,10 @@ declare global {
     // interface Error {}
     // interface Locals {}
     // interface PageData {}
-    // interface PageState {}
+    interface PageState {
+      // Confirmation shown on the edit page an article was just created from.
+      saved_message?: string
+    }
     // interface Platform {}
   }
 }

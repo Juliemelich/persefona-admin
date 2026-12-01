@@ -115,6 +115,33 @@ describe('articles page', () => {
     expect(published.getByText('Rozepsaný text').query()).toBeNull()
   })
 
+  it('links to a new article and to editing every draft and published article', async () => {
+    mock_articles({
+      draft: [make_article(1, 'draft', { title: 'Rozepsaný text' })],
+      published: [make_article(2, 'published', { title: 'Hotový článek' })],
+    })
+
+    const screen = await render(Page)
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Nový článek' }))
+      .toHaveAttribute('href', '/articles/new')
+    await expect
+      .element(
+        screen
+          .getByRole('table', { name: /Koncepty/ })
+          .getByRole('link', { name: 'Rozepsaný text' })
+      )
+      .toHaveAttribute('href', '/articles/1')
+    await expect
+      .element(
+        screen
+          .getByRole('table', { name: /Publikované/ })
+          .getByRole('link', { name: 'Hotový článek' })
+      )
+      .toHaveAttribute('href', '/articles/2')
+  })
+
   it('shows more than 100 articles of one status', async () => {
     mock_articles({
       draft: [],

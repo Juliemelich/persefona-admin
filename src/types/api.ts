@@ -12,3 +12,18 @@ export type GetSessionResponse = ApiResponse<Staff>
 export type GetArticlesRequest = { status?: ArticleStatus; limit?: number; offset?: number }
 
 export type GetArticlesResponse = ApiResponse<AdminArticle[]>
+
+export type GetArticleResponse = ApiResponse<AdminArticle>
+
+// `ArticleRequest` in persefona-api. The API generates the slug; there is no slug field. When
+// `reading_minutes` is omitted the API estimates it, but this app always sends the field's value.
+export type ArticleRequest = {
+  title: string
+  perex: string
+  content_html: string
+  reading_minutes?: number
+}
+
+export type PostArticleResponse = ApiResponse<AdminArticle>
+
+export type PutArticleResponse = ApiResponse<AdminArticle>

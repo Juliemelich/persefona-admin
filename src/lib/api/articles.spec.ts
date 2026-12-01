@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminArticle } from '../../types/article'
-import { get_all_articles, get_articles } from './articles'
+import { get_all_articles, get_article, get_articles, post_article, put_article } from './articles'
 
 vi.mock('$env/dynamic/public', () => ({
   env: { PUBLIC_API_BASE_URL: 'https://api.example.test' },
@@ -73,6 +73,87 @@ describe('get_articles', () => {
     await get_articles()
 
     expect(get_urls(fetch_mock)).toEqual(['https://api.example.test/v1/admin/articles'])
+  })
+})
+
+describe('get_article', () => {
+  it('reads one article by id with credentials and no X-Requested-With', async () => {
+    const article = make_article(7)
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: article }))
+    vi.stubGlobal('fetch', fetch_mock)
+    const abort_controller = new AbortController()
+
+    await expect(get_article('7', abort_controller.signal)).resolves.toEqual({ data: article })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe('https://api.example.test/v1/admin/articles/7')
+    expect(init.method).toBe('GET')
+    expect(init.credentials).toBe('include')
+    expect(init.signal).toBe(abort_controller.signal)
+    expect(new Headers(init.headers).has('X-Requested-With')).toBe(false)
+  })
+
+  it('escapes the id in the path', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(404, { message: 'Not found.' }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(get_article('7/../x')).rejects.toMatchObject({ status: 404 })
+
+    expect(get_urls(fetch_mock)).toEqual(['https://api.example.test/v1/admin/articles/7%2F..%2Fx'])
+  })
+})
+
+describe('saving articles', () => {
+  const request = {
+    title: 'Nový článek',
+    perex: 'Perex.',
+    content_html: '<p>Obsah.</p>',
+    reading_minutes: 4,
+  }
+
+  it('creates an article with POST, a JSON body and X-Requested-With', async () => {
+    const article = make_article(8)
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(201, { data: article }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(post_article(request)).resolves.toEqual({ data: article })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe('https://api.example.test/v1/admin/articles')
+    expect(init.method).toBe('POST')
+    expect(init.credentials).toBe('include')
+    expect(JSON.parse(init.body as string)).toEqual(request)
+    const headers = new Headers(init.headers)
+    expect(headers.get('X-Requested-With')).toBe('XMLHttpRequest')
+    expect(headers.get('Content-Type')).toBe('application/json')
+  })
+
+  it('updates an article with PUT, a JSON body and X-Requested-With', async () => {
+    const article = make_article(9)
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: article }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(put_article('9', request)).resolves.toEqual({ data: article })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe('https://api.example.test/v1/admin/articles/9')
+    expect(init.method).toBe('PUT')
+    expect(init.credentials).toBe('include')
+    expect(JSON.parse(init.body as string)).toEqual(request)
+    expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+  })
+
+  it('rejects with the field errors of a 400 response', async () => {
+    const errors = [{ field: 'title', message: 'Title is required.' }]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json_response(400, { message: 'Validation failed.', errors }))
+    )
+
+    await expect(put_article('9', request)).rejects.toMatchObject({
+      name: 'ApiValidationError',
+      errors,
+    })
   })
 })
 

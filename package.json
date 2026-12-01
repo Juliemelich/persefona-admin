@@ -46,6 +46,17 @@
     "vitest": "^4.0.16",
     "vitest-browser-svelte": "^3.0.0"
   },
+  "dependencies": {
+    "@tiptap/core": "^3.32.1",
+    "@tiptap/extension-bold": "^3.32.1",
+    "@tiptap/extension-document": "^3.32.1",
+    "@tiptap/extension-heading": "^3.32.1",
+    "@tiptap/extension-italic": "^3.32.1",
+    "@tiptap/extension-link": "^3.32.1",
+    "@tiptap/extension-list": "^3.32.1",
+    "@tiptap/extension-paragraph": "^3.32.1",
+    "@tiptap/extension-text": "^3.32.1"
+  },
   "overrides": {
     "vite-plugin-devtools-json": {
       "vite": "$vite"

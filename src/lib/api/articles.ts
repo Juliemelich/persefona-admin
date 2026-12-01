@@ -1,5 +1,12 @@
 import type { AdminArticle, ArticleStatus } from '../../types/article'
-import type { GetArticlesRequest, GetArticlesResponse } from '../../types/api'
+import type {
+  ArticleRequest,
+  GetArticleResponse,
+  GetArticlesRequest,
+  GetArticlesResponse,
+  PostArticleResponse,
+  PutArticleResponse,
+} from '../../types/api'
 import { api_fetch } from './fetch'
 
 // The largest page the API serves. It reports no total, so a shorter page is the only sign of the
@@ -22,6 +29,27 @@ export function get_articles(request: GetArticlesRequest = {}, abort_signal?: Ab
   return api_fetch<GetArticlesResponse>(`/v1/admin/articles${query}`, {
     method: 'GET',
     signal: abort_signal,
+  })
+}
+
+export function get_article(id: string, abort_signal?: AbortSignal) {
+  return api_fetch<GetArticleResponse>(`/v1/admin/articles/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    signal: abort_signal,
+  })
+}
+
+export function post_article(request: ArticleRequest) {
+  return api_fetch<PostArticleResponse>('/v1/admin/articles', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}
+
+export function put_article(id: string, request: ArticleRequest) {
+  return api_fetch<PutArticleResponse>(`/v1/admin/articles/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
   })
 }
 
