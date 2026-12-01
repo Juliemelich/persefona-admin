@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminArticle } from '../../types/article'
-import { get_all_articles, get_article, get_articles, post_article, put_article } from './articles'
+import {
+  delete_article,
+  get_all_articles,
+  get_article,
+  get_articles,
+  post_article,
+  publish_article,
+  put_article,
+  unpublish_article,
+} from './articles'
 
 vi.mock('$env/dynamic/public', () => ({
   env: { PUBLIC_API_BASE_URL: 'https://api.example.test' },
@@ -153,6 +162,95 @@ describe('saving articles', () => {
     await expect(put_article('9', request)).rejects.toMatchObject({
       name: 'ApiValidationError',
       errors,
+    })
+  })
+})
+
+describe('article lifecycle', () => {
+  it.each([
+    ['publish_article', publish_article, 'publish'],
+    ['unpublish_article', unpublish_article, 'unpublish'],
+  ] as const)(
+    '%s sends POST with no body and X-Requested-With and returns the article',
+    async (_, transition, action) => {
+      const article = make_article(10)
+      const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: article }))
+      vi.stubGlobal('fetch', fetch_mock)
+
+      await expect(transition('10')).resolves.toEqual({ data: article })
+
+      const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+      expect(url.toString()).toBe(`https://api.example.test/v1/admin/articles/10/${action}`)
+      expect(init.method).toBe('POST')
+      expect(init.credentials).toBe('include')
+      expect(init.body).toBeUndefined()
+      expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+    }
+  )
+
+  it('deletes an article with DELETE and X-Requested-With and resolves the 204 without a body', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(delete_article('11')).resolves.toBeUndefined()
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe('https://api.example.test/v1/admin/articles/11')
+    expect(init.method).toBe('DELETE')
+    expect(init.credentials).toBe('include')
+    expect(init.body).toBeUndefined()
+    expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+  })
+
+  it.each([
+    [(id: string) => publish_article(id), '7%2F..%2Fx/publish'],
+    [(id: string) => unpublish_article(id), '7%2F..%2Fx/unpublish'],
+    [(id: string) => delete_article(id), '7%2F..%2Fx'],
+  ])('escapes the id in the path (%#)', async (call, path) => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(404, { message: 'Not found.' }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(call('7/../x')).rejects.toMatchObject({ status: 404 })
+
+    expect(get_urls(fetch_mock)).toEqual([`https://api.example.test/v1/admin/articles/${path}`])
+  })
+
+  it('rejects publishing with the field errors of a 400 response', async () => {
+    const errors = [{ field: 'perex', message: 'Perex is required.' }]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json_response(400, { message: 'Validation failed.', errors }))
+    )
+
+    await expect(publish_article('10')).rejects.toMatchObject({
+      name: 'ApiValidationError',
+      errors,
+    })
+  })
+
+  it('rejects unpublishing with the status and message of a 409 response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json_response(409, { message: 'Article is not published.' }))
+    )
+
+    await expect(unpublish_article('10')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 409,
+      message: 'Article is not published.',
+    })
+  })
+
+  it('rejects deleting with the status and message of a 404 response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json_response(404, { message: 'Article not found.' }))
+    )
+
+    await expect(delete_article('11')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 404,
+      message: 'Article not found.',
     })
   })
 })

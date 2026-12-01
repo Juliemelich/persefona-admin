@@ -1,47 +1,118 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import { RiAddLine } from 'svelte-remixicon'
-  import { get_all_articles } from '$lib/api/articles'
+  import { RiAddLine, RiCheckLine } from 'svelte-remixicon'
+  import {
+    delete_article,
+    get_all_articles,
+    publish_article,
+    unpublish_article,
+  } from '$lib/api/articles'
+  import {
+    ARTICLE_ACTION_DONE,
+    ARTICLE_ACTION_ERROR_TITLES,
+    ARTICLE_ACTION_PROGRESS,
+    get_action_confirmation,
+    get_action_error_message,
+    type ArticleAction,
+  } from '$lib/articles/article-actions'
   import Alert from '$lib/components/Alert.svelte'
   import ArticleTable from '$lib/components/ArticleTable.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import type { AdminArticle } from '../../types/article'
+
+  const ACTION_REQUESTS: Record<ArticleAction, (id: string) => Promise<unknown>> = {
+    publish: publish_article,
+    unpublish: unpublish_article,
+    delete: delete_article,
+  }
+
+  // Aborted when the page goes away, which stops any load still paging.
+  const page_abort_controller = new AbortController()
 
   let drafts = $state<AdminArticle[]>([])
   let published = $state<AdminArticle[]>([])
   let is_loading = $state(true)
   let has_loading_failed = $state(false)
 
-  async function fetch_articles(abort_controller: AbortController) {
+  let pending_action = $state<ArticleAction | null>(null)
+  let action_error = $state<{ title: string; text: string } | null>(null)
+  let action_message = $state('')
+
+  // Resolves whether both lists were replaced. Both are shown only once every page of both has
+  // arrived, never a partial one.
+  async function fetch_articles() {
+    const load_abort_controller = new AbortController()
+    const signal = AbortSignal.any([page_abort_controller.signal, load_abort_controller.signal])
+
     try {
-      // Both lists are shown only once every page of both has arrived, never a partial one.
       const [all_drafts, all_published] = await Promise.all([
-        get_all_articles('draft', abort_controller.signal),
-        get_all_articles('published', abort_controller.signal),
+        get_all_articles('draft', signal),
+        get_all_articles('published', signal),
       ])
       drafts = all_drafts
       published = all_published
+      return true
     } catch (error) {
-      if (abort_controller.signal.aborted) {
-        return
+      if (!page_abort_controller.signal.aborted) {
+        console.error(error)
+        // Stops the other status from paging on after this one has failed.
+        load_abort_controller.abort()
       }
+      return false
+    }
+  }
 
-      console.error(error)
-      has_loading_failed = true
-      // Stops the other status from paging on after this one has failed.
-      abort_controller.abort()
+  // Every successful action reloads both lists, so rows and counts show the server's state rather
+  // than a local guess.
+  async function handle_action(action: ArticleAction, article: AdminArticle) {
+    if (pending_action !== null) {
+      return
     }
 
-    is_loading = false
+    const confirmation = get_action_confirmation(action, article.title)
+    if (confirmation !== null && !window.confirm(confirmation)) {
+      return
+    }
+
+    action_error = null
+    action_message = ''
+    pending_action = action
+
+    try {
+      await ACTION_REQUESTS[action](article.id)
+    } catch (error) {
+      console.error(error)
+      action_error = {
+        title: ARTICLE_ACTION_ERROR_TITLES[action],
+        text: get_action_error_message(action, error),
+      }
+      pending_action = null
+      return
+    }
+
+    if (await fetch_articles()) {
+      action_message = `${ARTICLE_ACTION_DONE[action]}.`
+    } else {
+      action_error = {
+        title: 'Seznam není aktuální',
+        text: `${ARTICLE_ACTION_DONE[action]}, ale seznam článků se nepodařilo obnovit. Obnovte stránku.`,
+      }
+    }
+    pending_action = null
   }
 
   onMount(() => {
-    const abort_controller = new AbortController()
-    fetch_articles(abort_controller)
+    fetch_articles().then((is_loaded) => {
+      if (page_abort_controller.signal.aborted) {
+        return
+      }
+      has_loading_failed = !is_loaded
+      is_loading = false
+    })
 
     return () => {
-      abort_controller.abort()
+      page_abort_controller.abort()
     }
   })
 </script>
@@ -76,6 +147,24 @@
       text="Články se nepodařilo načíst. Zkuste obnovit stránku. Pokud se chyba opakuje, kontaktujte správce."
     />
   {:else}
+    {#if action_error}
+      <Alert title={action_error.title} text={action_error.text} />
+    {/if}
+
+    {#if pending_action}
+      <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
+        <Spinner class="size-5" />
+        {ARTICLE_ACTION_PROGRESS[pending_action]}
+      </p>
+    {:else if action_message}
+      <p role="status" class="flex items-center gap-2 leading-6 text-admin-canvas-muted">
+        <span class="text-admin-status-published-fg" aria-hidden="true">
+          <RiCheckLine class="size-5" />
+        </span>
+        {action_message}
+      </p>
+    {/if}
+
     <section class="grid gap-3" aria-labelledby="drafts-heading">
       <h2 id="drafts-heading" class="text-xl leading-7.5 font-semibold">
         Koncepty <span class="font-normal text-admin-canvas-muted">({drafts.length})</span>
@@ -84,6 +173,8 @@
         articles={drafts}
         status="draft"
         empty_text="Žádné koncepty."
+        is_busy={pending_action !== null}
+        onaction={handle_action}
         aria-labelledby="drafts-heading"
       />
     </section>
@@ -96,6 +187,8 @@
         articles={published}
         status="published"
         empty_text="Žádné publikované články."
+        is_busy={pending_action !== null}
+        onaction={handle_action}
         aria-labelledby="published-heading"
       />
     </section>

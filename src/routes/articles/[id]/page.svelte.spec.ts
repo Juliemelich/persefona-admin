@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
-import { get_article, put_article } from '$lib/api/articles'
+import { goto } from '$app/navigation'
+import {
+  delete_article,
+  get_article,
+  publish_article,
+  put_article,
+  unpublish_article,
+} from '$lib/api/articles'
 import { ApiError } from '$lib/errors'
 import type { AdminArticle } from '../../../types/article'
 import Page from './+page.svelte'
@@ -9,8 +16,12 @@ vi.mock('$lib/api/articles', () => ({
   get_article: vi.fn(),
   post_article: vi.fn(),
   put_article: vi.fn(),
+  publish_article: vi.fn(),
+  unpublish_article: vi.fn(),
+  delete_article: vi.fn(),
 }))
 vi.mock('$app/state', () => ({ page: { state: {} } }))
+vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
 
 function words(count: number) {
   return Array.from({ length: count }, () => 'slovo').join(' ')
@@ -60,6 +71,10 @@ async function render_page(article: AdminArticle = make_article()) {
 afterEach(() => {
   vi.mocked(get_article).mockReset()
   vi.mocked(put_article).mockReset()
+  vi.mocked(publish_article).mockReset()
+  vi.mocked(unpublish_article).mockReset()
+  vi.mocked(delete_article).mockReset()
+  vi.mocked(goto).mockClear()
   vi.restoreAllMocks()
 })
 
@@ -223,5 +238,138 @@ describe('edit article page', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent('Článek už neexistuje. Mohl ho mezitím smazat někdo jiný.')
+  })
+})
+
+describe('article actions on the edit page', () => {
+  const published_article = make_article({
+    status: 'published',
+    published_at: '2026-03-15T10:30:00Z',
+  })
+
+  it('publishes an unchanged draft straight away and shows the returned status', async () => {
+    const { screen } = await render_page()
+    vi.mocked(publish_article).mockResolvedValue({ data: published_article })
+
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl publikován.')
+    await expect.element(screen.getByRole('button', { name: 'Stáhnout z webu' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Publikovat' }).query()).toBeNull()
+    expect(publish_article).toHaveBeenCalledExactlyOnceWith('7')
+    expect(put_article).not.toHaveBeenCalled()
+  })
+
+  it('saves unsaved edits before publishing, so the published text is the current one', async () => {
+    const { screen, fields } = await render_page()
+    vi.mocked(publish_article).mockImplementation(async () => {
+      // The save must have finished before the publish request is sent.
+      expect(put_article).toHaveBeenCalledOnce()
+      return { data: { ...published_article, title: 'Nový název' } }
+    })
+
+    await fields.title.fill('Nový název')
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+    expect(vi.mocked(put_article).mock.calls[0]).toEqual([
+      '7',
+      expect.objectContaining({ title: 'Nový název' }),
+    ])
+    expect(publish_article).toHaveBeenCalledExactlyOnceWith('7')
+    await expect.element(fields.title).toHaveValue('Nový název')
+  })
+
+  it('does not publish when saving the edits fails and keeps them', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { screen, fields } = await render_page()
+    vi.mocked(put_article).mockRejectedValue(new ApiError('Internal server error.', 500))
+
+    await fields.title.fill('Nový název')
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo uložit')
+    expect(publish_article).not.toHaveBeenCalled()
+    await expect.element(fields.title).toHaveValue('Nový název')
+    await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
+  })
+
+  it('keeps the draft and the edits and explains why publishing failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { screen, fields } = await render_page()
+    vi.mocked(publish_article).mockRejectedValue(new ApiError('Internal server error.', 500))
+
+    await fields.perex.fill('Nový perex.')
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent('Článek se nepodařilo publikovat')
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Změny byly uloženy')
+    await expect.element(fields.perex).toHaveValue('Nový perex.')
+    await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeEnabled()
+  })
+
+  it('takes the article off the site only after confirmation and keeps unsaved edits', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { screen, fields } = await render_page(published_article)
+    vi.mocked(unpublish_article).mockResolvedValue({ data: make_article() })
+    const unpublish = screen.getByRole('button', { name: 'Stáhnout z webu' })
+
+    await fields.title.fill('Neuložený název')
+    await unpublish.click()
+
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0][0]).toContain('z webu')
+    expect(unpublish_article).not.toHaveBeenCalled()
+    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+
+    confirm.mockReturnValue(true)
+    await unpublish.click()
+
+    await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl stažen z webu.')
+    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeVisible()
+    await expect.element(fields.title).toHaveValue('Neuložený název')
+    expect(unpublish_article).toHaveBeenCalledExactlyOnceWith('7')
+    expect(put_article).not.toHaveBeenCalled()
+  })
+
+  it('deletes the article only after confirmation and returns to the list', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { screen } = await render_page()
+    vi.mocked(delete_article).mockResolvedValue(undefined)
+    const delete_button = screen.getByRole('button', { name: 'Smazat' })
+
+    await delete_button.click()
+
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0][0]).toContain('nepůjde obnovit')
+    expect(delete_article).not.toHaveBeenCalled()
+    expect(goto).not.toHaveBeenCalled()
+
+    confirm.mockReturnValue(true)
+    await delete_button.click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(delete_article).toHaveBeenCalledExactlyOnceWith('7')
+    expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles')
+  })
+
+  it('stays on the article with its edits when deleting fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { screen, fields } = await render_page()
+    vi.mocked(delete_article).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await fields.title.fill('Neuložený název')
+    await screen.getByRole('button', { name: 'Smazat' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo smazat')
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('připojení k internetu')
+    await expect.element(fields.title).toHaveValue('Neuložený název')
+    expect(goto).not.toHaveBeenCalled()
   })
 })

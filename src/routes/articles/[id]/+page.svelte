@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
   import { RiArrowLeftLine } from 'svelte-remixicon'
@@ -40,6 +41,11 @@
     is_loading = false
   }
 
+  // The list page loads both lists afresh when it opens, so the deleted article is gone from it.
+  async function open_list() {
+    await goto(resolve('/articles'))
+  }
+
   $effect(() => {
     const abort_controller = new AbortController()
     fetch_article(params.id, abort_controller)
@@ -75,7 +81,7 @@
     <Alert title="Chyba" text={loading_error} />
   {:else if article}
     {#key article.id}
-      <ArticleForm {article} saved_message={page.state.saved_message} />
+      <ArticleForm {article} saved_message={page.state.saved_message} ondeleted={open_list} />
     {/key}
   {/if}
 </div>

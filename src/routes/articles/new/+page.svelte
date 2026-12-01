@@ -5,12 +5,22 @@
   import ArticleForm from '$lib/components/ArticleForm.svelte'
   import type { AdminArticle } from '../../../types/article'
 
-  // The new draft opens for editing in place of this page, so going back does not create another.
+  // The new article opens for editing in place of this page, so going back does not create another.
   async function open_created(article: AdminArticle) {
     await goto(resolve('/articles/[id]', { id: article.id }), {
       replaceState: true,
-      state: { saved_message: 'Koncept byl vytvořen.' },
+      state: {
+        saved_message:
+          article.status === 'published'
+            ? 'Článek byl vytvořen a publikován.'
+            : 'Koncept byl vytvořen.',
+      },
     })
+  }
+
+  // Reachable once a draft created here failed to publish and the form edits it in place.
+  async function open_list() {
+    await goto(resolve('/articles'))
   }
 </script>
 
@@ -28,8 +38,10 @@
       Zpět na články
     </a>
     <h1 class="text-3xl leading-9.5 font-semibold">Nový článek</h1>
-    <p class="leading-6 text-admin-canvas-muted">Článek se uloží jako koncept.</p>
+    <p class="leading-6 text-admin-canvas-muted">
+      Článek uložte jako koncept, nebo ho rovnou publikujte.
+    </p>
   </header>
 
-  <ArticleForm article={null} oncreated={open_created} />
+  <ArticleForm article={null} oncreated={open_created} ondeleted={open_list} />
 </div>

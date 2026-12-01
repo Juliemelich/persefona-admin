@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import { goto } from '$app/navigation'
-import { post_article } from '$lib/api/articles'
-import { ApiValidationError } from '$lib/errors'
+import { post_article, publish_article, put_article } from '$lib/api/articles'
+import { ApiError, ApiValidationError } from '$lib/errors'
 import type { AdminArticle } from '../../../types/article'
 import Page from './+page.svelte'
 
-vi.mock('$lib/api/articles', () => ({ post_article: vi.fn(), put_article: vi.fn() }))
+vi.mock('$lib/api/articles', () => ({
+  post_article: vi.fn(),
+  put_article: vi.fn(),
+  publish_article: vi.fn(),
+  unpublish_article: vi.fn(),
+  delete_article: vi.fn(),
+}))
 vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
 
 function words(count: number) {
@@ -56,6 +62,8 @@ async function fill_valid_form(fields: Awaited<ReturnType<typeof render_page>>['
 
 afterEach(() => {
   vi.mocked(post_article).mockReset()
+  vi.mocked(put_article).mockReset()
+  vi.mocked(publish_article).mockReset()
   vi.mocked(goto).mockClear()
   vi.restoreAllMocks()
 })
@@ -209,5 +217,88 @@ describe('new article page', () => {
     await expect.element(fields.title).toHaveValue('Nový článek')
     await expect.element(fields.content).toHaveTextContent('Obsah článku.')
     await expect.element(fields.save).toBeEnabled()
+  })
+})
+
+describe('publishing a new article', () => {
+  const published_article = make_article({
+    status: 'published',
+    published_at: '2026-03-15T10:30:00Z',
+  })
+
+  it('saves the entered values first, then publishes the saved article and opens it', async () => {
+    vi.mocked(post_article).mockResolvedValue({ data: make_article() })
+    vi.mocked(publish_article).mockImplementation(async () => {
+      // The article must exist before it is published.
+      expect(post_article).toHaveBeenCalledOnce()
+      return { data: published_article }
+    })
+    const { screen, fields } = await render_page()
+    const publish = screen.getByRole('button', { name: 'Publikovat' })
+
+    await expect.element(publish).toBeDisabled()
+    await fill_valid_form(fields)
+    await publish.click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledExactlyOnceWith({
+      title: 'Nový článek',
+      perex: 'Krátké shrnutí.',
+      content_html: '<p>Obsah článku.</p>',
+      reading_minutes: 1,
+    })
+    expect(publish_article).toHaveBeenCalledExactlyOnceWith('12')
+    expect(vi.mocked(goto).mock.calls[0]).toEqual([
+      '/articles/12',
+      { replaceState: true, state: { saved_message: 'Článek byl vytvořen a publikován.' } },
+    ])
+  })
+
+  it('does not publish when creating the article fails and keeps the values', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(post_article).mockRejectedValue(new TypeError('Failed to fetch'))
+    const { screen, fields } = await render_page()
+
+    await fill_valid_form(fields)
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo uložit')
+    expect(publish_article).not.toHaveBeenCalled()
+    expect(goto).not.toHaveBeenCalled()
+    await expect.element(fields.title).toHaveValue('Nový článek')
+  })
+
+  it('keeps the created draft and its values when publishing fails, and retries without creating another', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(post_article).mockResolvedValue({
+      data: make_article({ title: 'Nový článek', perex: 'Krátké shrnutí.' }),
+    })
+    vi.mocked(publish_article).mockRejectedValueOnce(new ApiError('Internal server error.', 500))
+    const { screen, fields } = await render_page()
+
+    await fill_valid_form(fields)
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent('Článek se nepodařilo publikovat')
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Koncept byl uložen.')
+    expect(goto).not.toHaveBeenCalled()
+    await expect.element(fields.title).toHaveValue('Nový článek')
+    await expect.element(fields.perex).toHaveValue('Krátké shrnutí.')
+    await expect.element(fields.content).toHaveTextContent('Obsah článku.')
+    // The form now edits the saved draft, so saving again cannot create a duplicate.
+    await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Uložit změny' })).toBeVisible()
+
+    vi.mocked(publish_article).mockResolvedValue({ data: published_article })
+    await screen.getByRole('button', { name: 'Publikovat' }).click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(put_article).not.toHaveBeenCalled()
+    expect(publish_article).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(publish_article).mock.calls[1][0]).toBe('12')
+    expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles/12')
   })
 })

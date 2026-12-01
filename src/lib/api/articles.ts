@@ -53,6 +53,27 @@ export function put_article(id: string, request: ArticleRequest) {
   })
 }
 
+type ArticleTransitionResponse = { data: AdminArticle }
+
+export function publish_article(id: string) {
+  return api_fetch<ArticleTransitionResponse>(
+    `/v1/admin/articles/${encodeURIComponent(id)}/publish`,
+    { method: 'POST' }
+  )
+}
+
+export function unpublish_article(id: string) {
+  return api_fetch<ArticleTransitionResponse>(
+    `/v1/admin/articles/${encodeURIComponent(id)}/unpublish`,
+    { method: 'POST' }
+  )
+}
+
+// The API answers 204 with no body, which api_fetch resolves as undefined.
+export function delete_article(id: string) {
+  return api_fetch<void>(`/v1/admin/articles/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 // Walks every page of one status. A failed page rejects the whole call, so a caller never gets a
 // list that silently stops short. An article that moves between pages while they are read (for
 // example after someone else publishes one) is kept once.
