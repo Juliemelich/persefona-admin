@@ -27,7 +27,13 @@ async function send(path: string, options: RequestInit) {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
 
-  if (options.body !== undefined && !headers.has('Content-Type')) {
+  // A FormData body gets its multipart Content-Type, including the boundary, from fetch itself.
+  // FormData is not a one-shot stream, so the same body can be resent after a session refresh.
+  if (
+    options.body !== undefined &&
+    !(options.body instanceof FormData) &&
+    !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json')
   }
 

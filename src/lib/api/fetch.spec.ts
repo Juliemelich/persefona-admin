@@ -63,6 +63,37 @@ describe('api_fetch', () => {
     expect(call.headers.get('Content-Type')).toBe('application/json')
   })
 
+  it('lets the browser set the multipart Content-Type and resends a FormData body after a refresh', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(401, { message: 'Unauthorized' }))
+      .mockResolvedValueOnce(json_response(200, { data: {} }))
+      .mockResolvedValueOnce(json_response(200, { data: 1 }))
+    vi.stubGlobal('fetch', fetch_mock)
+    vi.stubGlobal('location', { pathname: '/' })
+    user.set(staff)
+    const body = new FormData()
+    body.append('file', new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' }))
+
+    await expect(api_fetch('/v1/test', { method: 'PUT', body })).resolves.toEqual({ data: 1 })
+
+    expect(fetch_mock).toHaveBeenCalledTimes(3)
+    for (const index of [0, 2]) {
+      const call = get_call(fetch_mock, index)
+      expect(call.url).toBe('https://api.example.test/v1/test')
+      expect(call.init.method).toBe('PUT')
+      expect(call.headers.has('Content-Type')).toBe(false)
+      expect(call.headers.get('X-Requested-With')).toBe('XMLHttpRequest')
+
+      const request = new Request(call.url, { method: 'PUT', body: call.init.body })
+      expect(request.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/)
+      const file = (await request.formData()).get('file')
+      expect(file).toBeInstanceOf(File)
+      expect((file as File).name).toBe('cover.png')
+      expect(new Uint8Array(await (file as File).arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+    }
+  })
+
   it('refreshes the session on a 401 and retries the request once', async () => {
     const fetch_mock = vi
       .fn()
