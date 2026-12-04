@@ -1,13 +1,15 @@
 import type { AdminArticle, ArticleStatus } from '../../types/article'
 import type {
   ArticleRequest,
+  DeleteArticleCoverResponse,
   GetArticleResponse,
   GetArticlesRequest,
   GetArticlesResponse,
   PostArticleResponse,
+  PutArticleCoverResponse,
   PutArticleResponse,
 } from '../../types/api'
-import { api_fetch } from './fetch'
+import { api_fetch, api_upload, type UploadOptions } from './fetch'
 
 // The largest page the API serves. It reports no total, so a shorter page is the only sign of the
 // last one.
@@ -72,6 +74,28 @@ export function unpublish_article(id: string) {
 // The API answers 204 with no body, which api_fetch resolves as undefined.
 export function delete_article(id: string) {
   return api_fetch<void>(`/v1/admin/articles/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+// Replaces the cover with `file`, sent as the multipart field the API reads. The returned
+// `cover_image_url` points to the processed detail variant. Progress and abort work as described on
+// `UploadOptions`.
+export function put_article_cover(id: string, file: File, options?: UploadOptions) {
+  const body = new FormData()
+  body.append('file', file)
+
+  return api_upload<PutArticleCoverResponse>(
+    `/v1/admin/articles/${encodeURIComponent(id)}/cover`,
+    'PUT',
+    body,
+    options
+  )
+}
+
+export function delete_article_cover(id: string) {
+  return api_fetch<DeleteArticleCoverResponse>(
+    `/v1/admin/articles/${encodeURIComponent(id)}/cover`,
+    { method: 'DELETE' }
+  )
 }
 
 // Walks every page of one status. A failed page rejects the whole call, so a caller never gets a

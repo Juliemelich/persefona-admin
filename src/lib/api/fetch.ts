@@ -96,17 +96,77 @@ function refresh_session() {
   return refresh_promise
 }
 
-export async function api_fetch<R>(path: string, options: RequestInit): Promise<R> {
-  let res = await send(path, options)
+export type UploadProgress = { loaded: number; total: number }
 
-  // An expired access token gets one refresh and one retry. The retry is sent directly, never
-  // through api_fetch, so a second 401 ends the session below instead of refreshing again.
+export type UploadOptions = {
+  // Called as the body is sent, only while the browser knows its total size. After a session
+  // refresh the body is sent again, so progress starts over from zero.
+  on_progress?: (progress: UploadProgress) => void
+  // Aborting rejects with the signal's reason, an AbortError by default, as fetch does.
+  abort_signal?: AbortSignal
+}
+
+// fetch cannot report upload progress, so multipart uploads go through XMLHttpRequest. The request
+// carries what send() would add for a mutating FormData request: credentials, Accept and
+// X-Requested-With, but no Content-Type, which the browser sets with the multipart boundary.
+function send_upload(path: string, method: string, body: FormData, options: UploadOptions) {
+  const { on_progress, abort_signal } = options
+
+  return new Promise<Response>((resolve, reject) => {
+    if (abort_signal?.aborted) {
+      reject(abort_signal.reason)
+      return
+    }
+
+    const xhr = new XMLHttpRequest()
+    const abort = () => xhr.abort()
+    const settle = (callback: () => void) => {
+      abort_signal?.removeEventListener('abort', abort)
+      callback()
+    }
+
+    xhr.open(method, get_api_url(path))
+    xhr.withCredentials = true
+    xhr.setRequestHeader('Accept', 'application/json')
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest')
+
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) {
+        on_progress?.({ loaded: event.loaded, total: event.total })
+      }
+    })
+    xhr.addEventListener('load', () =>
+      settle(() =>
+        resolve(
+          new Response(xhr.responseText || null, { status: xhr.status, statusText: xhr.statusText })
+        )
+      )
+    )
+    xhr.addEventListener('error', () =>
+      settle(() => reject(new TypeError('The upload failed on the network.')))
+    )
+    xhr.addEventListener('abort', () =>
+      settle(() =>
+        reject(abort_signal?.reason ?? new DOMException('The upload was aborted.', 'AbortError'))
+      )
+    )
+
+    abort_signal?.addEventListener('abort', abort, { once: true })
+    xhr.send(body)
+  })
+}
+
+// An expired access token gets one refresh and one retry. The retry calls send_request directly,
+// never back through here, so a second 401 ends the session below instead of refreshing again.
+async function request<R>(path: string, send_request: () => Promise<Response>): Promise<R> {
+  let res = await send_request()
+
   if (res.status === 401 && !NO_REFRESH_PATHS.includes(path)) {
     if (!(await refresh_session())) {
       throw await read_error(res)
     }
 
-    res = await send(path, options)
+    res = await send_request()
   }
 
   if (res.status === 401) {
@@ -122,4 +182,18 @@ export async function api_fetch<R>(path: string, options: RequestInit): Promise<
   }
 
   return (await res.json()) as R
+}
+
+export function api_fetch<R>(path: string, options: RequestInit): Promise<R> {
+  return request<R>(path, () => send(path, options))
+}
+
+// FormData is not a one-shot stream, so the same body is resent after a session refresh.
+export function api_upload<R>(
+  path: string,
+  method: 'POST' | 'PUT',
+  body: FormData,
+  options: UploadOptions = {}
+): Promise<R> {
+  return request<R>(path, () => send_upload(path, method, body, options))
 }

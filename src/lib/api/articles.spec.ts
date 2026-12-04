@@ -2,14 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminArticle } from '../../types/article'
 import {
   delete_article,
+  delete_article_cover,
   get_all_articles,
   get_article,
   get_articles,
   post_article,
   publish_article,
   put_article,
+  put_article_cover,
   unpublish_article,
 } from './articles'
+import { FakeXhr, next_xhr } from './fake_xhr'
 
 vi.mock('$env/dynamic/public', () => ({
   env: { PUBLIC_API_BASE_URL: 'https://api.example.test' },
@@ -55,6 +58,7 @@ function get_urls(fetch_mock: ReturnType<typeof vi.fn>) {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  FakeXhr.instances = []
 })
 
 describe('get_articles', () => {
@@ -252,6 +256,90 @@ describe('article lifecycle', () => {
       status: 404,
       message: 'Article not found.',
     })
+  })
+})
+
+describe('article cover', () => {
+  it('uploads the file as the multipart field "file" with PUT and reports progress', async () => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+    const article = {
+      ...make_article(12),
+      cover_image_url: 'https://cdn.example.test/articles/12/detail.webp',
+    }
+    const file = new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+    const on_progress = vi.fn()
+    const abort_controller = new AbortController()
+
+    const result = put_article_cover('12', file, {
+      on_progress,
+      abort_signal: abort_controller.signal,
+    })
+    const xhr = await next_xhr(0)
+    xhr.progress(3, 3)
+    xhr.respond(200, { data: article })
+
+    await expect(result).resolves.toEqual({ data: article })
+    expect(xhr.method).toBe('PUT')
+    expect(xhr.url).toBe('https://api.example.test/v1/admin/articles/12/cover')
+    expect(xhr.withCredentials).toBe(true)
+    expect(xhr.request_headers.get('X-Requested-With')).toBe('XMLHttpRequest')
+    expect(xhr.request_headers.has('Content-Type')).toBe(false)
+    expect(xhr.body).toBeInstanceOf(FormData)
+    const body = xhr.body as FormData
+    expect([...body.keys()]).toEqual(['file'])
+    expect(body.get('file')).toBeInstanceOf(File)
+    expect((body.get('file') as File).name).toBe('cover.png')
+    expect(on_progress).toHaveBeenCalledExactlyOnceWith({ loaded: 3, total: 3 })
+  })
+
+  it('removes the cover with DELETE and X-Requested-With and returns the article', async () => {
+    const article = make_article(12)
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: article }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(delete_article_cover('12')).resolves.toEqual({ data: article })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe('https://api.example.test/v1/admin/articles/12/cover')
+    expect(init.method).toBe('DELETE')
+    expect(init.credentials).toBe('include')
+    expect(init.body).toBeUndefined()
+    expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
+  })
+
+  it('escapes the id in the upload path', async () => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+    const file = new File([], 'cover.png', { type: 'image/png' })
+
+    const result = put_article_cover('7/../x', file)
+    const xhr = await next_xhr(0)
+    xhr.respond(404, { message: 'Not found.' })
+
+    await expect(result).rejects.toMatchObject({ status: 404 })
+    expect(xhr.url).toBe('https://api.example.test/v1/admin/articles/7%2F..%2Fx/cover')
+  })
+
+  it('escapes the id in the removal path', async () => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(404, { message: 'Not found.' }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(delete_article_cover('7/../x')).rejects.toMatchObject({ status: 404 })
+
+    expect(get_urls(fetch_mock)).toEqual([
+      'https://api.example.test/v1/admin/articles/7%2F..%2Fx/cover',
+    ])
+  })
+
+  it('rejects an upload with the field errors of a 400 response', async () => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+    const errors = [{ field: 'file', message: 'Unsupported image type.' }]
+    const file = new File([new Uint8Array([1])], 'cover.gif', { type: 'image/gif' })
+
+    const result = put_article_cover('12', file)
+    const xhr = await next_xhr(0)
+    xhr.respond(400, { message: 'Validation failed.', errors })
+
+    await expect(result).rejects.toMatchObject({ name: 'ApiValidationError', errors })
   })
 })
 

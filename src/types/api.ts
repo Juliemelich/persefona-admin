@@ -27,3 +27,7 @@ export type ArticleRequest = {
 export type PostArticleResponse = ApiResponse<AdminArticle>
 
 export type PutArticleResponse = ApiResponse<AdminArticle>
+
+export type PutArticleCoverResponse = ApiResponse<AdminArticle>
+
+export type DeleteArticleCoverResponse = ApiResponse<AdminArticle>
