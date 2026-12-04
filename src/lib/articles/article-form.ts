@@ -15,6 +15,7 @@ export type ArticleFormData = {
   perex: string
   content_html: string
   reading_minutes: string
+  cover_image_alt: string
 }
 
 export type ArticleFormErrors = Record<keyof ArticleFormData, string>
@@ -29,6 +30,7 @@ const MESSAGES = {
   reading_minutes_not_integer: 'Doba čtení musí být celé číslo minut.',
   reading_minutes_too_small: 'Doba čtení musí být alespoň 1 minuta.',
   reading_minutes_too_large: 'Doba čtení je příliš dlouhá.',
+  cover_image_alt_required: 'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.',
 }
 
 // The API's field messages, as `prepareTranslation` words them.
@@ -63,7 +65,8 @@ function validate_reading_minutes(value: string) {
   return ''
 }
 
-// Title, perex and content are required for every save, not only for publishing.
+// Title, perex and content are required for every save, not only for publishing. The cover alt
+// text is not: a draft may be saved without it, see get_cover_alt_error.
 export function validate_article_form(form: ArticleFormData): ArticleFormErrors {
   const title = form.title.trim()
   const perex = form.perex.trim()
@@ -83,11 +86,17 @@ export function validate_article_form(form: ArticleFormData): ArticleFormErrors 
           : '',
     content_html: has_visible_text(form.content_html) ? '' : MESSAGES.content_required,
     reading_minutes: validate_reading_minutes(form.reading_minutes),
+    cover_image_alt: '',
   }
 }
 
 export function is_article_form_valid(errors: ArticleFormErrors) {
   return Object.values(errors).every((error) => error === '')
+}
+
+// An article with a cover is published only together with a description of it.
+export function get_cover_alt_error(form: ArticleFormData, has_cover: boolean) {
+  return has_cover && form.cover_image_alt.trim() === '' ? MESSAGES.cover_image_alt_required : ''
 }
 
 // The API generates the slug, so none is sent.
@@ -97,11 +106,18 @@ export function to_article_request(form: ArticleFormData): ArticleRequest {
     perex: form.perex.trim(),
     content_html: form.content_html,
     reading_minutes: Number(form.reading_minutes.trim()),
+    cover_image_alt: form.cover_image_alt.trim(),
   }
 }
 
 export function get_server_field_errors(error: ApiValidationError): ArticleFormErrors {
-  const errors: ArticleFormErrors = { title: '', perex: '', content_html: '', reading_minutes: '' }
+  const errors: ArticleFormErrors = {
+    title: '',
+    perex: '',
+    content_html: '',
+    reading_minutes: '',
+    cover_image_alt: '',
+  }
   for (const { field, message } of error.errors) {
     if (field in errors) {
       errors[field as keyof ArticleFormErrors] = API_MESSAGES[message] ?? message
