@@ -490,7 +490,7 @@ describe('cover image on the edit page', () => {
       .toHaveAttribute('accept', 'image/jpeg,image/png,image/webp')
     await expect
       .element(screen.getByLabelText('Nahrát obrázek'))
-      .toHaveAccessibleDescription('JPEG, PNG nebo WebP. Vybraný soubor se hned nahraje.')
+      .toHaveAccessibleDescription('JPEG, PNG nebo WebP.')
   })
 
   it('shows upload progress, then server processing, then previews only the processed URL', async () => {

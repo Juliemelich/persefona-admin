@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import { goto } from '$app/navigation'
-import { post_article, publish_article, put_article } from '$lib/api/articles'
+import { post_article, publish_article, put_article, put_article_cover } from '$lib/api/articles'
+import type { UploadOptions } from '$lib/api/fetch'
 import { ApiError, ApiValidationError } from '$lib/errors'
 import type { AdminArticle } from '../../../types/article'
 import Page from './+page.svelte'
@@ -62,10 +63,43 @@ async function fill_valid_form(fields: Awaited<ReturnType<typeof render_page>>['
   await fields.content.fill('Obsah článku.')
 }
 
+const COVER_URL = 'https://cdn.example.test/articles/12/detail.webp'
+
+function make_cover_file(name = 'kocka.jpg') {
+  return new File([new Uint8Array([1, 2, 3, 4])], name, { type: 'image/jpeg' })
+}
+
+// The picker hands the page its own File built from the test's one, so they are compared by content.
+function expect_picked_file(file: File) {
+  expect(file.name).toBe('kocka.jpg')
+  expect(file.size).toBe(4)
+}
+
+// Holds the upload open so a test can check the form meanwhile and answer it when it chooses.
+function hold_cover_upload() {
+  const upload = {
+    options: undefined as UploadOptions | undefined,
+    respond: (_: { data: AdminArticle }) => {},
+  }
+  vi.mocked(put_article_cover).mockImplementation((_, __, options) => {
+    upload.options = options
+    return new Promise((resolve) => (upload.respond = resolve))
+  })
+  return upload
+}
+
+// Answers like the API: the created draft carries the posted values.
+function echo_created_article() {
+  vi.mocked(post_article).mockImplementation(async (request) => ({
+    data: make_article({ ...request, reading_minutes: request.reading_minutes! }),
+  }))
+}
+
 afterEach(() => {
   vi.mocked(post_article).mockReset()
   vi.mocked(put_article).mockReset()
   vi.mocked(publish_article).mockReset()
+  vi.mocked(put_article_cover).mockReset()
   vi.mocked(goto).mockClear()
   vi.restoreAllMocks()
 })
@@ -224,16 +258,219 @@ describe('new article page', () => {
 })
 
 describe('cover image on a new article', () => {
-  it('explains that the draft must be saved before a cover can be uploaded', async () => {
+  it('offers the file picker right away, without asking for a save first', async () => {
     const { screen } = await render_page()
-    const explanation = 'Obrázek půjde nahrát, až koncept uložíte.'
 
     await expect.element(screen.getByRole('group', { name: 'Úvodní obrázek' })).toBeVisible()
+    await expect.element(screen.getByLabelText('Nahrát obrázek')).toBeEnabled()
     await expect
-      .element(screen.getByRole('group', { name: 'Úvodní obrázek' }))
-      .toHaveAccessibleDescription(explanation)
-    expect(screen.getByLabelText('Nahrát obrázek').query()).toBeNull()
+      .element(screen.getByLabelText('Nahrát obrázek'))
+      .toHaveAccessibleDescription('JPEG, PNG nebo WebP.')
+    expect(screen.getByText('Obrázek půjde nahrát, až koncept uložíte.').query()).toBeNull()
     expect(goto).not.toHaveBeenCalled()
+  })
+
+  it('creates the draft from the form, uploads the picked file to it, and opens it once done', async () => {
+    echo_created_article()
+    const upload = hold_cover_upload()
+    const file = make_cover_file()
+    const { screen, fields } = await render_page()
+    const alt = screen.getByRole('textbox', { name: 'Popis obrázku' })
+
+    // A draft needs only the title; perex and content may still be empty.
+    await fields.title.fill('Nový článek')
+    await alt.fill('Kočka na okně')
+    await screen.getByLabelText('Nahrát obrázek').upload(file)
+
+    await vi.waitFor(() => expect(put_article_cover).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledExactlyOnceWith({
+      title: 'Nový článek',
+      perex: '',
+      content_html: expect.any(String),
+      reading_minutes: 1,
+      cover_image_alt: 'Kočka na okně',
+    })
+    expect(vi.mocked(post_article).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(put_article_cover).mock.invocationCallOrder[0]
+    )
+    expect(vi.mocked(put_article_cover).mock.calls[0][0]).toBe('12')
+    expect_picked_file(vi.mocked(put_article_cover).mock.calls[0][1])
+
+    // Leaving now would cancel the upload, so the page stays until it is answered.
+    await expect.element(screen.getByText('Nahrávání obrázku…')).toBeVisible()
+    expect(goto).not.toHaveBeenCalled()
+    await expect.element(fields.title).toHaveValue('Nový článek')
+    await expect.element(alt).toHaveValue('Kočka na okně')
+
+    upload.respond({
+      data: make_article({ title: 'Nový článek', perex: '', cover_image_url: COVER_URL }),
+    })
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles/12')
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(put_article).not.toHaveBeenCalled()
+  })
+
+  it('does not navigate after the cover upload resolves once the form is destroyed', async () => {
+    echo_created_article()
+    const upload = hold_cover_upload()
+    const { screen, fields } = await render_page()
+
+    await fields.title.fill('Nový článek')
+    await screen.getByLabelText('Nahrát obrázek').upload(make_cover_file())
+    await vi.waitFor(() => expect(put_article_cover).toHaveBeenCalledOnce())
+
+    await screen.unmount()
+    upload.respond({
+      data: make_article({ title: 'Nový článek', perex: '', cover_image_url: COVER_URL }),
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(goto).not.toHaveBeenCalled()
+  })
+
+  it('does not start the cover upload after the form is destroyed during draft creation', async () => {
+    let resolve_post!: (response: { data: AdminArticle }) => void
+    vi.mocked(post_article).mockImplementation(
+      () => new Promise((resolve) => (resolve_post = resolve))
+    )
+    const { screen, fields } = await render_page()
+
+    await fields.title.fill('Nový článek')
+    await screen.getByLabelText('Nahrát obrázek').upload(make_cover_file())
+    await vi.waitFor(() => expect(post_article).toHaveBeenCalledOnce())
+
+    await screen.unmount()
+    resolve_post({ data: make_article() })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(put_article_cover).not.toHaveBeenCalled()
+  })
+
+  it('asks for the title before creating the draft and keeps the picked file for a retry', async () => {
+    echo_created_article()
+    vi.mocked(put_article_cover).mockResolvedValue({
+      data: make_article({ cover_image_url: COVER_URL }),
+    })
+    const file = make_cover_file()
+    const { screen, fields } = await render_page()
+    const cover = screen.getByRole('group', { name: 'Úvodní obrázek' })
+
+    await fields.perex.fill('Krátké shrnutí.')
+    await screen.getByLabelText('Nahrát obrázek').upload(file)
+
+    await expect.element(cover.getByRole('alert')).toHaveTextContent('Zadejte název')
+    await expect.element(fields.title).toHaveAccessibleDescription(/Zadejte název\./)
+    await expect.element(fields.perex).toHaveValue('Krátké shrnutí.')
+    await expect.element(cover.getByText('Vybraný soubor: kocka.jpg')).toBeVisible()
+    expect(post_article).not.toHaveBeenCalled()
+    expect(put_article_cover).not.toHaveBeenCalled()
+
+    await fields.title.fill('Nový článek')
+    await cover.getByRole('button', { name: 'Nahrát vybraný obrázek' }).click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(vi.mocked(post_article).mock.calls[0][0].perex).toBe('Krátké shrnutí.')
+    expect_picked_file(vi.mocked(put_article_cover).mock.calls[0][1])
+  })
+
+  it('stays on a draft saved by hand while a picked file waits, and uploads it without another POST', async () => {
+    echo_created_article()
+    vi.mocked(put_article_cover).mockResolvedValue({
+      data: make_article({ cover_image_url: COVER_URL }),
+    })
+    const { screen, fields } = await render_page()
+    const cover = screen.getByRole('group', { name: 'Úvodní obrázek' })
+
+    await screen.getByLabelText('Nahrát obrázek').upload(make_cover_file())
+    await expect.element(cover.getByText('Vybraný soubor: kocka.jpg')).toBeVisible()
+
+    await fill_valid_form(fields)
+    await fields.save.click()
+
+    // Leaving would drop the waiting file, so the form edits the saved draft in place.
+    await expect.element(screen.getByRole('button', { name: 'Uložit změny' })).toBeVisible()
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(goto).not.toHaveBeenCalled()
+
+    await cover.getByRole('button', { name: 'Nahrát vybraný obrázek' }).click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(vi.mocked(put_article_cover).mock.calls[0][0]).toBe('12')
+    expect_picked_file(vi.mocked(put_article_cover).mock.calls[0][1])
+  })
+
+  it('keeps the values and the picked file when the API refuses the draft, and does not upload', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(post_article).mockRejectedValue(
+      new ApiValidationError('Validation failed.', [
+        { field: 'title', message: 'Title must not exceed 300 characters.' },
+      ])
+    )
+    const { screen, fields } = await render_page()
+    const cover = screen.getByRole('group', { name: 'Úvodní obrázek' })
+
+    await fields.title.fill('Nový článek')
+    await fields.perex.fill('Krátké shrnutí.')
+    await screen.getByLabelText('Nahrát obrázek').upload(make_cover_file())
+
+    await expect.element(cover.getByRole('alert')).toHaveTextContent('Koncept se nepodařilo uložit')
+    await expect.element(screen.getByText('Název může mít nejvýše 300 znaků.')).toBeVisible()
+    await expect.element(fields.title).toHaveValue('Nový článek')
+    await expect.element(fields.perex).toHaveValue('Krátké shrnutí.')
+    await expect
+      .element(cover.getByRole('button', { name: 'Nahrát vybraný obrázek' }))
+      .toBeEnabled()
+    expect(put_article_cover).not.toHaveBeenCalled()
+    expect(goto).not.toHaveBeenCalled()
+  })
+
+  it('keeps the created draft when the upload fails, then saves and retries without another POST', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    echo_created_article()
+    vi.mocked(put_article).mockImplementation(async (_, request) => ({
+      data: make_article({ ...request, reading_minutes: request.reading_minutes! }),
+    }))
+    vi.mocked(put_article_cover).mockRejectedValueOnce(new TypeError('The upload failed.'))
+    const file = make_cover_file()
+    const { screen, fields } = await render_page()
+    const cover = screen.getByRole('group', { name: 'Úvodní obrázek' })
+
+    await fields.title.fill('Nový článek')
+    await fields.perex.fill('Krátké shrnutí.')
+    await screen.getByLabelText('Nahrát obrázek').upload(file)
+
+    await expect.element(cover.getByRole('alert')).toHaveTextContent('Obrázek se nepodařilo nahrát')
+    expect(goto).not.toHaveBeenCalled()
+    await expect.element(fields.title).toHaveValue('Nový článek')
+    await expect.element(fields.perex).toHaveValue('Krátké shrnutí.')
+    // The form now edits the created draft.
+    await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Uložit změny' })).toBeVisible()
+
+    await fields.content.fill('Obsah článku.')
+    await screen.getByRole('button', { name: 'Uložit změny' }).click()
+    await vi.waitFor(() => expect(put_article).toHaveBeenCalledOnce())
+    expect(vi.mocked(put_article).mock.calls[0][0]).toBe('12')
+    expect(goto).not.toHaveBeenCalled()
+
+    vi.mocked(put_article_cover).mockResolvedValue({
+      data: make_article({ cover_image_url: COVER_URL }),
+    })
+    await cover.getByRole('button', { name: 'Nahrát vybraný obrázek' }).click()
+
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
+    expect(post_article).toHaveBeenCalledOnce()
+    expect(put_article_cover).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(put_article_cover).mock.calls[1][0]).toBe('12')
+    // The retry sends the very file that failed, not a copy picked again.
+    expect(vi.mocked(put_article_cover).mock.calls[1][1]).toBe(
+      vi.mocked(put_article_cover).mock.calls[0][1]
+    )
+    expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles/12')
   })
 
   it('sends the alt text typed before the first save', async () => {

@@ -106,6 +106,9 @@
   let cover_message = $state('')
   let cover_input = $state<HTMLInputElement | null>(null)
   let upload_abort_controller: AbortController | null = null
+  // A picked file that could not be stored, kept so it can be sent again without picking it anew.
+  let pending_cover_file = $state<File | null>(null)
+  let is_destroyed = false
 
   let is_busy = $derived(pending_action !== null || cover_action !== null)
   // Once every byte is sent the API still resizes the image, which can take a while.
@@ -113,7 +116,10 @@
     upload_progress !== null && upload_progress.loaded >= upload_progress.total
   )
 
-  onDestroy(() => upload_abort_controller?.abort())
+  onDestroy(() => {
+    is_destroyed = true
+    upload_abort_controller?.abort()
+  })
 
   let errors = $derived(validate_article_form(form_data))
   let is_valid = $derived(is_article_form_valid(errors))
@@ -197,6 +203,10 @@
           ? await post_article(request)
           : await put_article(current_article.id, request)
 
+      if (is_destroyed) {
+        return null
+      }
+
       current_article = data
       // The saved article is the new baseline: its reading time holds until the text changes again.
       tracker = create_reading_minutes_tracker(data)
@@ -207,6 +217,9 @@
       has_unsaved_changes = false
       return data
     } catch (error) {
+      if (is_destroyed) {
+        return null
+      }
       console.error(error)
       if (error instanceof ApiValidationError) {
         server_errors = get_server_field_errors(error)
@@ -227,10 +240,11 @@
     const is_new = current_article === null
     const data = await save_form()
 
-    if (data && is_new) {
+    // Leaving would drop a picked cover still waiting for a retry, so the form then edits the draft.
+    if (data && is_new && pending_cover_file === null) {
       await oncreated?.(data)
     } else if (data) {
-      success_message = 'Změny byly uloženy.'
+      success_message = is_new ? 'Koncept byl vytvořen.' : 'Změny byly uloženy.'
     }
     pending_action = null
   }
@@ -255,8 +269,9 @@
     try {
       const { data } = await publish_article(current_article!.id)
       current_article = data
-      // An article created in this form opens for editing once published, also after a retry.
-      if (initial_article === null) {
+      // An article created in this form opens for editing once published, also after a retry,
+      // unless a picked cover still waits for a retry.
+      if (initial_article === null && pending_cover_file === null) {
         await oncreated?.(data)
       } else {
         success_message = `${ARTICLE_ACTION_DONE.publish}.`
@@ -316,37 +331,100 @@
     pending_action = null
   }
 
-  // Uploads right after a file is picked. The returned article is the stored one: it brings the
-  // cover, while every form field keeps what it shows, saved or not. The preview is only the
-  // processed image the API returns, never the picked file.
-  async function handle_cover_change(event: Event & { currentTarget: HTMLInputElement }) {
+  function handle_cover_change(event: Event & { currentTarget: HTMLInputElement }) {
     const file = event.currentTarget.files?.[0]
     // Cleared so that picking the same file again uploads it again.
     event.currentTarget.value = ''
-    if (!file || is_busy || current_article === null) {
+    if (file) {
+      upload_cover(file)
+    }
+  }
+
+  // Creates the draft a cover picked on a new article belongs to. The API needs only a title for a
+  // draft, so perex and content may still be empty. Resolves whether the article exists now; when
+  // it does not, the reason is shown by the cover and every field keeps its value.
+  async function create_draft_for_cover() {
+    touched.title = true
+    touched.reading_minutes = true
+    if (errors.title !== '' || errors.reading_minutes !== '') {
+      cover_error = {
+        title: 'Obrázek zatím nejde nahrát',
+        text:
+          (errors.title !== '' ? 'Zadejte název' : 'Opravte dobu čtení') +
+          ', aby se mohl uložit koncept, do kterého obrázek patří. Vybraný obrázek pak nahrajete znovu.',
+      }
+      return false
+    }
+
+    success_message = ''
+    server_errors = { ...NO_ERRORS }
+    pending_action = 'save'
+    const data = await save_form()
+    if (is_destroyed) {
+      return false
+    }
+    pending_action = null
+
+    // A failed save has just set form_error; its reason is shown by the cover instead.
+    if (data === null) {
+      cover_error = {
+        title: 'Koncept se nepodařilo uložit',
+        text: `${form_error?.text ?? ''} Obrázek se proto nenahrál.`.trim(),
+      }
+    }
+    form_error = null
+    return data !== null
+  }
+
+  // Uploads right after a file is picked; a new article is created from the form first. The
+  // returned article is the stored one: it brings the cover, while every form field keeps what it
+  // shows, saved or not. The preview is only the processed image the API returns, never the picked
+  // file. After a failure the file stays ready for another try, which reuses the created article.
+  async function upload_cover(file: File) {
+    if (is_busy) {
       return
     }
 
     cover_error = null
     cover_message = ''
+    pending_cover_file = null
+
+    const draft_created = current_article !== null || (await create_draft_for_cover())
+    if (is_destroyed) {
+      return
+    }
+    if (!draft_created) {
+      pending_cover_file = file
+      return
+    }
+
     upload_progress = null
     cover_action = 'upload'
     const abort_controller = new AbortController()
     upload_abort_controller = abort_controller
 
     try {
-      const { data } = await put_article_cover(current_article.id, file, {
+      const { data } = await put_article_cover(current_article!.id, file, {
         on_progress: (progress) => (upload_progress = progress),
         abort_signal: abort_controller.signal,
       })
+      if (is_destroyed) {
+        return
+      }
       current_article = data
       cover_message = COVER_ACTION_DONE.upload
+      // An article created in this form opens for editing only now, as leaving earlier would cancel
+      // the upload. Edits made meanwhile are not saved yet, so the form stays to keep them.
+      if (initial_article === null && !has_unsaved_changes) {
+        await oncreated?.(data)
+      }
     } catch (error) {
       // Aborted only when the form goes away, so there is nothing left to tell.
       if (abort_controller.signal.aborted) {
         return
       }
       console.error(error)
+      pending_cover_file = file
       cover_error = {
         title: COVER_ACTION_ERROR_TITLES.upload,
         text:
@@ -466,107 +544,112 @@
     onblur={() => (touched.reading_minutes = true)}
   />
 
-  <fieldset
-    class="grid gap-4 rounded-xl border border-admin-surface-border bg-admin-surface p-4"
-    aria-describedby={current_article ? undefined : 'article-cover-note'}
-  >
+  <fieldset class="grid gap-4 rounded-xl border border-admin-surface-border bg-admin-surface p-4">
     <legend class="px-1 font-semibold">Úvodní obrázek</legend>
 
-    {#if !current_article}
-      <p id="article-cover-note" class="leading-6 text-admin-canvas-muted">
-        Obrázek půjde nahrát, až koncept uložíte.
-      </p>
-    {:else}
-      {#if current_article.cover_image_url}
-        <img
-          src={current_article.cover_image_url}
-          alt="Náhled úvodního obrázku"
-          class="aspect-video w-full max-w-md rounded-lg border border-admin-surface-border object-cover"
-        />
-      {/if}
+    {#if current_article?.cover_image_url}
+      <img
+        src={current_article.cover_image_url}
+        alt="Náhled úvodního obrázku"
+        class="aspect-video w-full max-w-md rounded-lg border border-admin-surface-border object-cover"
+      />
+    {/if}
 
-      <div class="grid gap-1.5">
-        <div class="flex flex-wrap items-center gap-4">
-          <label
-            class="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-admin-control-border bg-admin-surface px-4 py-2.5 leading-5 font-semibold text-admin-canvas-fg shadow-xs transition-colors hover:bg-admin-surface-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-admin-focus has-disabled:cursor-not-allowed has-disabled:opacity-50"
+    <div class="grid gap-1.5">
+      <div class="flex flex-wrap items-center gap-4">
+        <label
+          class="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-admin-control-border bg-admin-surface px-4 py-2.5 leading-5 font-semibold text-admin-canvas-fg shadow-xs transition-colors hover:bg-admin-surface-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-admin-focus has-disabled:cursor-not-allowed has-disabled:opacity-50"
+        >
+          {#if cover_action === 'upload'}
+            <Spinner class="size-4" />
+          {/if}
+          {current_article?.cover_image_url ? 'Nahradit obrázek' : 'Nahrát obrázek'}
+          <input
+            bind:this={cover_input}
+            type="file"
+            class="sr-only"
+            accept={ACCEPTED_COVER_TYPES.join(',')}
+            aria-describedby="article-cover-file-hint"
+            disabled={is_busy}
+            onchange={handle_cover_change}
+          />
+        </label>
+
+        {#if current_article?.cover_image_url}
+          <Button
+            variant="danger"
+            disabled={is_busy}
+            aria-busy={cover_action === 'remove'}
+            class="disabled:cursor-not-allowed disabled:opacity-50"
+            onclick={handle_cover_remove}
           >
-            {#if cover_action === 'upload'}
+            {#if cover_action === 'remove'}
               <Spinner class="size-4" />
             {/if}
-            {current_article.cover_image_url ? 'Nahradit obrázek' : 'Nahrát obrázek'}
-            <input
-              bind:this={cover_input}
-              type="file"
-              class="sr-only"
-              accept={ACCEPTED_COVER_TYPES.join(',')}
-              aria-describedby="article-cover-file-hint"
-              disabled={is_busy}
-              onchange={handle_cover_change}
-            />
-          </label>
-
-          {#if current_article.cover_image_url}
-            <Button
-              variant="danger"
-              disabled={is_busy}
-              aria-busy={cover_action === 'remove'}
-              class="disabled:cursor-not-allowed disabled:opacity-50"
-              onclick={handle_cover_remove}
-            >
-              {#if cover_action === 'remove'}
-                <Spinner class="size-4" />
-              {/if}
-              Odstranit obrázek
-            </Button>
-          {/if}
-        </div>
-        <p id="article-cover-file-hint" class="text-sm leading-5 text-admin-canvas-muted">
-          JPEG, PNG nebo WebP. Vybraný soubor se hned nahraje.
-        </p>
+            Odstranit obrázek
+          </Button>
+        {/if}
       </div>
+      <p id="article-cover-file-hint" class="text-sm leading-5 text-admin-canvas-muted">
+        JPEG, PNG nebo WebP.
+      </p>
+    </div>
 
-      {#if cover_action === 'upload'}
-        {#if upload_progress && !is_processing_upload}
-          <div class="flex max-w-md items-center gap-3">
-            <progress
-              aria-label="Průběh nahrávání obrázku"
-              class="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-admin-accent [&::-webkit-progress-bar]:bg-admin-surface-hover [&::-webkit-progress-value]:bg-admin-accent"
-              max={upload_progress.total}
-              value={upload_progress.loaded}
-            ></progress>
-            <span class="text-sm leading-5 text-admin-canvas-muted tabular-nums">
-              {Math.floor((upload_progress.loaded / upload_progress.total) * 100)} %
-            </span>
-          </div>
-        {:else}
-          <!-- No value: the browser shows it as indeterminate while the size or the end is unknown. -->
+    {#if pending_cover_file && cover_action === null}
+      <div class="flex flex-wrap items-center gap-4">
+        <p class="leading-6 break-all">Vybraný soubor: {pending_cover_file.name}</p>
+        <Button
+          variant="secondary"
+          disabled={is_busy}
+          class="disabled:cursor-not-allowed disabled:opacity-50"
+          onclick={() => pending_cover_file && upload_cover(pending_cover_file)}
+        >
+          Nahrát vybraný obrázek
+        </Button>
+      </div>
+    {/if}
+
+    {#if cover_action === 'upload'}
+      {#if upload_progress && !is_processing_upload}
+        <div class="flex max-w-md items-center gap-3">
           <progress
             aria-label="Průběh nahrávání obrázku"
-            class="h-2 w-full max-w-md overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-admin-surface-hover"
+            class="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-admin-accent [&::-webkit-progress-bar]:bg-admin-surface-hover [&::-webkit-progress-value]:bg-admin-accent"
+            max={upload_progress.total}
+            value={upload_progress.loaded}
           ></progress>
-        {/if}
-      {/if}
-
-      <!-- Announces each step once; the percentage is left to the progress bar, so it is not read
-        out on every progress event. -->
-      <p aria-live="polite" class="flex items-center gap-2 leading-6 text-admin-canvas-muted">
-        {#if cover_action === 'upload' && is_processing_upload}
-          Zpracování obrázku na serveru…
-        {:else if cover_action === 'upload'}
-          Nahrávání obrázku…
-        {:else if cover_action === 'remove'}
-          Odstraňování obrázku…
-        {:else if cover_message}
-          <span class="text-admin-status-published-fg" aria-hidden="true">
-            <RiCheckLine class="size-5" />
+          <span class="text-sm leading-5 text-admin-canvas-muted tabular-nums">
+            {Math.floor((upload_progress.loaded / upload_progress.total) * 100)} %
           </span>
-          {cover_message}
-        {/if}
-      </p>
-
-      {#if cover_error}
-        <Alert title={cover_error.title} text={cover_error.text} />
+        </div>
+      {:else}
+        <!-- No value: the browser shows it as indeterminate while the size or the end is unknown. -->
+        <progress
+          aria-label="Průběh nahrávání obrázku"
+          class="h-2 w-full max-w-md overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-admin-surface-hover"
+        ></progress>
       {/if}
+    {/if}
+
+    <!-- Announces each step once; the percentage is left to the progress bar, so it is not read
+      out on every progress event. -->
+    <p aria-live="polite" class="flex items-center gap-2 leading-6 text-admin-canvas-muted">
+      {#if cover_action === 'upload' && is_processing_upload}
+        Zpracování obrázku na serveru…
+      {:else if cover_action === 'upload'}
+        Nahrávání obrázku…
+      {:else if cover_action === 'remove'}
+        Odstraňování obrázku…
+      {:else if cover_message}
+        <span class="text-admin-status-published-fg" aria-hidden="true">
+          <RiCheckLine class="size-5" />
+        </span>
+        {cover_message}
+      {/if}
+    </p>
+
+    {#if cover_error}
+      <Alert title={cover_error.title} text={cover_error.text} />
     {/if}
 
     <Input
