@@ -4,12 +4,14 @@
 
   let {
     variant = 'primary',
+    size = 'md',
     children,
     class: class_name,
     type = 'button',
     ...props
-  }: Omit<HTMLButtonAttributes, 'class'> & {
+  }: Omit<HTMLButtonAttributes, 'class' | 'size'> & {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+    size?: 'sm' | 'md'
     children: Snippet
     class?: string
   } = $props()
@@ -19,7 +21,9 @@
   {...props}
   {type}
   class={[
-    'relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 leading-5 font-semibold transition-colors',
+    'relative inline-flex cursor-pointer items-center gap-2 rounded-lg border leading-5 font-semibold transition-colors',
+    size === 'sm' && 'min-h-10 px-4 py-2.5',
+    size === 'md' && 'min-h-11 px-4 py-2.5',
     variant === 'primary' &&
       'border-admin-btn bg-admin-btn text-admin-btn-fg shadow-xs hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg',
     variant === 'secondary' &&

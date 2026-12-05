@@ -170,14 +170,14 @@ describe('articles page', () => {
       .element(
         screen
           .getByRole('table', { name: /Koncepty/ })
-          .getByRole('link', { name: 'Rozepsaný text' })
+          .getByRole('link', { name: 'Rozepsaný text', exact: true })
       )
       .toHaveAttribute('href', '/articles/1')
     await expect
       .element(
         screen
           .getByRole('table', { name: /Publikované/ })
-          .getByRole('link', { name: 'Hotový článek' })
+          .getByRole('link', { name: 'Hotový článek', exact: true })
       )
       .toHaveAttribute('href', '/articles/2')
   })
@@ -239,6 +239,34 @@ describe('article actions on the articles page', () => {
     vi.mocked(get_all_articles).mockClear()
     return screen
   }
+
+  it('shows compact, right-aligned row actions including edit and delete', async () => {
+    const screen = await render_with_articles()
+    const drafts = screen.getByRole('table', { name: 'Koncepty (1)' })
+    const draft_row = drafts.getByRole('row', { name: /Rozepsaný text/ })
+    const actions_cell = draft_row.getByRole('cell', {
+      name: /Upravit článek Rozepsaný text/,
+    })
+
+    await expect
+      .element(draft_row.getByRole('link', { name: 'Upravit článek Rozepsaný text' }))
+      .toHaveClass('min-h-10')
+    await expect
+      .element(draft_row.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }))
+      .toHaveClass('min-h-10')
+    await expect
+      .element(draft_row.getByRole('button', { name: 'Smazat článek Rozepsaný text' }))
+      .toHaveClass('min-h-10')
+    await expect.element(actions_cell).toHaveClass('w-44')
+    await expect.element(actions_cell).toHaveClass('text-end')
+
+    const published_row = screen
+      .getByRole('table', { name: 'Publikované (1)' })
+      .getByRole('row', { name: /Hotový článek/ })
+    await expect
+      .element(published_row.getByRole('button', { name: 'Stáhnout z webu článek Hotový článek' }))
+      .toBeVisible()
+  })
 
   it('publishes a draft without asking and reloads both lists from the API', async () => {
     const confirm = vi.spyOn(window, 'confirm')
