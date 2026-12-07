@@ -50,7 +50,6 @@ async function render_page() {
     title: screen.getByRole('textbox', { name: 'Název' }),
     perex: screen.getByRole('textbox', { name: 'Perex' }),
     content: screen.getByRole('textbox', { name: 'Obsah' }),
-    reading_minutes: screen.getByRole('textbox', { name: 'Doba čtení (min)' }),
     save: screen.getByRole('button', { name: 'Uložit koncept' }),
   }
   await expect.element(fields.content).toBeVisible()
@@ -90,9 +89,7 @@ function hold_cover_upload() {
 
 // Answers like the API: the created draft carries the posted values.
 function echo_created_article() {
-  vi.mocked(post_article).mockImplementation(async (request) => ({
-    data: make_article({ ...request, reading_minutes: request.reading_minutes! }),
-  }))
+  vi.mocked(post_article).mockImplementation(async (request) => ({ data: make_article(request) }))
 }
 
 afterEach(() => {
@@ -105,13 +102,12 @@ afterEach(() => {
 })
 
 describe('new article page', () => {
-  it('starts empty with save disabled and an estimate of 1 minute', async () => {
+  it('starts empty with save disabled', async () => {
     const { screen, fields } = await render_page()
 
     await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Nový článek')
     await expect.element(fields.title).toHaveValue('')
     await expect.element(fields.perex).toHaveValue('')
-    await expect.element(fields.reading_minutes).toHaveValue('1')
     await expect.element(fields.save).toBeDisabled()
     await expect
       .element(screen.getByText('Pro uložení vyplňte název, perex a obsah.'))
@@ -153,22 +149,20 @@ describe('new article page', () => {
     await expect.element(fields.save).toBeDisabled()
   })
 
-  it('recomputes the reading time whenever the body text changes', async () => {
-    const { fields } = await render_page()
+  // The API computes the reading time from the content on every write.
+  it('offers no reading time field and sends no reading time', async () => {
+    vi.mocked(post_article).mockResolvedValue({ data: make_article() })
+    const { screen, fields } = await render_page()
 
+    expect(screen.getByRole('textbox', { name: /Doba čtení/ }).query()).toBeNull()
+    expect(screen.getByText(/Doba čtení|dobu čtení/).query()).toBeNull()
+
+    await fill_valid_form(fields)
     await fields.content.fill(words(201))
-    await expect.element(fields.reading_minutes).toHaveValue('2')
+    await fields.save.click()
 
-    await fields.content.fill(words(401))
-    await expect.element(fields.reading_minutes).toHaveValue('3')
-
-    // A manual value holds until the body text changes again.
-    await fields.reading_minutes.fill('9')
-    await fields.title.fill('Jiný název')
-    await expect.element(fields.reading_minutes).toHaveValue('9')
-
-    await fields.content.fill(words(5))
-    await expect.element(fields.reading_minutes).toHaveValue('1')
+    await vi.waitFor(() => expect(post_article).toHaveBeenCalledOnce())
+    expect(vi.mocked(post_article).mock.calls[0][0]).not.toHaveProperty('reading_minutes')
   })
 
   it('creates a draft from the entered values and opens it for editing', async () => {
@@ -176,30 +170,20 @@ describe('new article page', () => {
     const { fields } = await render_page()
 
     await fill_valid_form(fields)
-    await fields.reading_minutes.fill('4')
     await fields.save.click()
 
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
-    expect(post_article).toHaveBeenCalledExactlyOnceWith({
-      title: 'Nový článek',
-      perex: 'Krátké shrnutí.',
-      content_html: '<p>Obsah článku.</p>',
-      reading_minutes: 4,
-      cover_image_alt: '',
-    })
+    expect(vi.mocked(post_article).mock.calls).toStrictEqual([
+      [
+        {
+          title: 'Nový článek',
+          perex: 'Krátké shrnutí.',
+          content_html: '<p>Obsah článku.</p>',
+          cover_image_alt: '',
+        },
+      ],
+    ])
     expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles/12')
-  })
-
-  it('sends the estimate when the reading time was not overridden', async () => {
-    vi.mocked(post_article).mockResolvedValue({ data: make_article() })
-    const { fields } = await render_page()
-
-    await fill_valid_form(fields)
-    await fields.content.fill(words(201))
-    await fields.save.click()
-
-    await vi.waitFor(() => expect(post_article).toHaveBeenCalledOnce())
-    expect(vi.mocked(post_article).mock.calls[0][0].reading_minutes).toBe(2)
   })
 
   it('disables save and announces progress while saving', async () => {
@@ -283,13 +267,16 @@ describe('cover image on a new article', () => {
     await screen.getByLabelText('Nahrát obrázek').upload(file)
 
     await vi.waitFor(() => expect(put_article_cover).toHaveBeenCalledOnce())
-    expect(post_article).toHaveBeenCalledExactlyOnceWith({
-      title: 'Nový článek',
-      perex: '',
-      content_html: expect.any(String),
-      reading_minutes: 1,
-      cover_image_alt: 'Kočka na okně',
-    })
+    expect(vi.mocked(post_article).mock.calls).toStrictEqual([
+      [
+        {
+          title: 'Nový článek',
+          perex: '',
+          content_html: expect.any(String),
+          cover_image_alt: 'Kočka na okně',
+        },
+      ],
+    ])
     expect(vi.mocked(post_article).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(put_article_cover).mock.invocationCallOrder[0]
     )
@@ -432,7 +419,7 @@ describe('cover image on a new article', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     echo_created_article()
     vi.mocked(put_article).mockImplementation(async (_, request) => ({
-      data: make_article({ ...request, reading_minutes: request.reading_minutes! }),
+      data: make_article(request),
     }))
     vi.mocked(put_article_cover).mockRejectedValueOnce(new TypeError('The upload failed.'))
     const file = make_cover_file()
@@ -507,13 +494,16 @@ describe('publishing a new article', () => {
     await publish.click()
 
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
-    expect(post_article).toHaveBeenCalledExactlyOnceWith({
-      title: 'Nový článek',
-      perex: 'Krátké shrnutí.',
-      content_html: '<p>Obsah článku.</p>',
-      reading_minutes: 1,
-      cover_image_alt: '',
-    })
+    expect(vi.mocked(post_article).mock.calls).toStrictEqual([
+      [
+        {
+          title: 'Nový článek',
+          perex: 'Krátké shrnutí.',
+          content_html: '<p>Obsah článku.</p>',
+          cover_image_alt: '',
+        },
+      ],
+    ])
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('12')
     expect(vi.mocked(goto).mock.calls[0]).toEqual([
       '/articles/12',

@@ -16,7 +16,7 @@ export type GetArticlesResponse = ApiResponse<AdminArticle[]>
 export type GetArticleResponse = ApiResponse<AdminArticle>
 
 // `ArticleRequest` in persefona-api. The API generates the slug; there is no slug field. When
-// `reading_minutes` is omitted the API estimates it, but this app always sends the field's value.
+// `reading_minutes` is omitted the API computes it from the content; this app never sends it.
 // `cover_image_alt` describes the cover, which has its own endpoints; this app always sends the
 // field's trimmed value, empty when there is no description.
 export type ArticleRequest = {

@@ -37,7 +37,6 @@
     type ArticleFormData,
     type ArticleFormErrors,
   } from '$lib/articles/article-form'
-  import { create_reading_minutes_tracker } from '$lib/articles/reading-minutes'
   import { ApiError, ApiValidationError } from '$lib/errors'
   import type { AdminArticle } from '../../types/article'
   import Alert from './Alert.svelte'
@@ -66,7 +65,6 @@
     title: '',
     perex: '',
     content_html: '',
-    reading_minutes: '',
     cover_image_alt: '',
   }
 
@@ -74,19 +72,16 @@
 
   // Unsaved edits live only in this component's memory.
   let current_article = $state(initial_article)
-  let tracker = create_reading_minutes_tracker(initial_article)
   let form_data = $state<ArticleFormData>({
     title: initial_article?.title ?? '',
     perex: initial_article?.perex ?? '',
     content_html: initial_article?.content_html ?? '',
-    reading_minutes: String(tracker.initial_minutes),
     cover_image_alt: initial_article?.cover_image_alt ?? '',
   })
   let touched = $state({
     title: false,
     perex: false,
     content_html: false,
-    reading_minutes: false,
     cover_image_alt: false,
   })
   let server_errors = $state<ArticleFormErrors>({ ...NO_ERRORS })
@@ -146,15 +141,6 @@
     has_unsaved_changes = true
   }
 
-  function handle_content_update(html: string) {
-    handle_field_input('content_html')
-    const minutes = tracker.on_body_change(html)
-    if (minutes !== null) {
-      form_data.reading_minutes = String(minutes)
-      server_errors.reading_minutes = ''
-    }
-  }
-
   function get_save_error_message(error: unknown) {
     if (error instanceof ApiValidationError) {
       return 'Server odmítl některé údaje. Opravte zvýrazněná pole a uložte znovu.'
@@ -180,7 +166,6 @@
       title: true,
       perex: true,
       content_html: true,
-      reading_minutes: true,
       cover_image_alt: true,
     }
     if (!can_save) {
@@ -208,11 +193,8 @@
       }
 
       current_article = data
-      // The saved article is the new baseline: its reading time holds until the text changes again.
-      tracker = create_reading_minutes_tracker(data)
       form_data.title = data.title
       form_data.perex = data.perex
-      form_data.reading_minutes = String(data.reading_minutes)
       form_data.cover_image_alt = data.cover_image_alt ?? ''
       has_unsaved_changes = false
       return data
@@ -345,13 +327,10 @@
   // it does not, the reason is shown by the cover and every field keeps its value.
   async function create_draft_for_cover() {
     touched.title = true
-    touched.reading_minutes = true
-    if (errors.title !== '' || errors.reading_minutes !== '') {
+    if (errors.title !== '') {
       cover_error = {
         title: 'Obrázek zatím nejde nahrát',
-        text:
-          (errors.title !== '' ? 'Zadejte název' : 'Opravte dobu čtení') +
-          ', aby se mohl uložit koncept, do kterého obrázek patří. Vybraný obrázek pak nahrajete znovu.',
+        text: 'Zadejte název, aby se mohl uložit koncept, do kterého obrázek patří. Vybraný obrázek pak nahrajete znovu.',
       }
       return false
     }
@@ -526,22 +505,8 @@
     label="Obsah"
     bind:value={form_data.content_html}
     error={get_field_error('content_html')}
-    onupdate={handle_content_update}
+    onupdate={() => handle_field_input('content_html')}
     onblur={() => (touched.content_html = true)}
-  />
-
-  <Input
-    id="article-reading-minutes"
-    label="Doba čtení (min)"
-    class="max-w-xs"
-    required
-    inputmode="numeric"
-    autocomplete="off"
-    hint="Odhad podle délky textu (200 slov za minutu). Můžete ho přepsat, další úprava textu ho ale přepočítá."
-    bind:value={form_data.reading_minutes}
-    error={get_field_error('reading_minutes')}
-    oninput={() => handle_field_input('reading_minutes')}
-    onblur={() => (touched.reading_minutes = true)}
   />
 
   <fieldset class="grid gap-4 rounded-xl border border-admin-surface-border bg-admin-surface p-4">

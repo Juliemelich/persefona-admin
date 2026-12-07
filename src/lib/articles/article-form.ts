@@ -6,15 +6,12 @@ import { has_visible_text } from './reading-minutes'
 // `utf8.RuneCountInString`.
 const MAX_TITLE_LENGTH = 300
 const MAX_PEREX_LENGTH = 2000
-const MAX_READING_MINUTES = 2147483647
 
-// The reading time stays text while it is edited, so an empty or partial value can be shown and
-// reported instead of being coerced to a number.
+// No reading time: the API computes it from the content on every write.
 export type ArticleFormData = {
   title: string
   perex: string
   content_html: string
-  reading_minutes: string
   cover_image_alt: string
 }
 
@@ -26,10 +23,6 @@ const MESSAGES = {
   perex_required: 'Zadejte perex.',
   perex_too_long: `Perex může mít nejvýše ${MAX_PEREX_LENGTH} znaků.`,
   content_required: 'Napište obsah článku.',
-  reading_minutes_required: 'Zadejte dobu čtení.',
-  reading_minutes_not_integer: 'Doba čtení musí být celé číslo minut.',
-  reading_minutes_too_small: 'Doba čtení musí být alespoň 1 minuta.',
-  reading_minutes_too_large: 'Doba čtení je příliš dlouhá.',
   cover_image_alt_required: 'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.',
 }
 
@@ -38,31 +31,10 @@ const API_MESSAGES: Record<string, string> = {
   'Title is required.': MESSAGES.title_required,
   'Title must not exceed 300 characters.': MESSAGES.title_too_long,
   'Perex must not exceed 2000 characters.': MESSAGES.perex_too_long,
-  'Reading minutes must be greater than 0.': MESSAGES.reading_minutes_too_small,
-  'Reading minutes is too large.': MESSAGES.reading_minutes_too_large,
 }
 
 function count_characters(text: string) {
   return [...text].length
-}
-
-function validate_reading_minutes(value: string) {
-  const trimmed = value.trim()
-  if (trimmed === '') {
-    return MESSAGES.reading_minutes_required
-  }
-  if (!/^\d+$/.test(trimmed)) {
-    return MESSAGES.reading_minutes_not_integer
-  }
-
-  const minutes = Number(trimmed)
-  if (minutes < 1) {
-    return MESSAGES.reading_minutes_too_small
-  }
-  if (minutes > MAX_READING_MINUTES) {
-    return MESSAGES.reading_minutes_too_large
-  }
-  return ''
 }
 
 // Title, perex and content are required for every save, not only for publishing. The cover alt
@@ -85,7 +57,6 @@ export function validate_article_form(form: ArticleFormData): ArticleFormErrors 
           ? MESSAGES.perex_too_long
           : '',
     content_html: has_visible_text(form.content_html) ? '' : MESSAGES.content_required,
-    reading_minutes: validate_reading_minutes(form.reading_minutes),
     cover_image_alt: '',
   }
 }
@@ -99,13 +70,12 @@ export function get_cover_alt_error(form: ArticleFormData, has_cover: boolean) {
   return has_cover && form.cover_image_alt.trim() === '' ? MESSAGES.cover_image_alt_required : ''
 }
 
-// The API generates the slug, so none is sent.
+// The API generates the slug and computes the reading time, so neither is sent.
 export function to_article_request(form: ArticleFormData): ArticleRequest {
   return {
     title: form.title.trim(),
     perex: form.perex.trim(),
     content_html: form.content_html,
-    reading_minutes: Number(form.reading_minutes.trim()),
     cover_image_alt: form.cover_image_alt.trim(),
   }
 }
@@ -115,7 +85,6 @@ export function get_server_field_errors(error: ApiValidationError): ArticleFormE
     title: '',
     perex: '',
     content_html: '',
-    reading_minutes: '',
     cover_image_alt: '',
   }
   for (const { field, message } of error.errors) {

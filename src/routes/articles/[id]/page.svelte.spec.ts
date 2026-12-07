@@ -32,8 +32,6 @@ function words(count: number) {
   return Array.from({ length: count }, () => 'slovo').join(' ')
 }
 
-// A 3-word body stored with 7 minutes: a value the estimate (1 minute) would never give, so it
-// must have been set by hand.
 function make_article(overrides: Partial<AdminArticle> = {}): AdminArticle {
   return {
     id: '7',
@@ -58,7 +56,7 @@ function make_article(overrides: Partial<AdminArticle> = {}): AdminArticle {
 async function render_page(article: AdminArticle = make_article()) {
   vi.mocked(get_article).mockResolvedValue({ data: article })
   vi.mocked(put_article).mockImplementation((_, request) =>
-    Promise.resolve({ data: { ...article, ...request, reading_minutes: request.reading_minutes! } })
+    Promise.resolve({ data: { ...article, ...request } })
   )
 
   const screen = await render(Page, { params: { id: article.id }, data: {} })
@@ -66,7 +64,6 @@ async function render_page(article: AdminArticle = make_article()) {
     title: screen.getByRole('textbox', { name: 'Název' }),
     perex: screen.getByRole('textbox', { name: 'Perex' }),
     content: screen.getByRole('textbox', { name: 'Obsah' }),
-    reading_minutes: screen.getByRole('textbox', { name: 'Doba čtení (min)' }),
     cover_image_alt: screen.getByRole('textbox', { name: 'Popis obrázku' }),
     save: screen.getByRole('button', { name: 'Uložit změny' }),
   }
@@ -157,70 +154,45 @@ describe('edit article page', () => {
       .toHaveTextContent('Upravit článek')
     await expect.element(fields.title).toHaveValue('Původní název')
     await expect.element(fields.perex).toHaveValue('Původní perex.')
-    await expect.element(fields.reading_minutes).toHaveValue('7')
     await expect.element(screen.getByText('puvodni-nazev')).toBeVisible()
     await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
     await expect.element(fields.save).toBeEnabled()
   })
 
-  it('saves unchanged content with the stored reading time', async () => {
+  it('saves the form values', async () => {
     const { fields } = await render_page()
 
     await fields.save.click()
 
     await vi.waitFor(() => expect(put_article).toHaveBeenCalledOnce())
-    expect(put_article).toHaveBeenCalledWith('7', {
-      title: 'Původní název',
-      perex: 'Původní perex.',
-      content_html: '<p>První <strong>druhé</strong> třetí</p>',
-      reading_minutes: 7,
-      cover_image_alt: '',
-    })
+    expect(vi.mocked(put_article).mock.calls).toStrictEqual([
+      [
+        '7',
+        {
+          title: 'Původní název',
+          perex: 'Původní perex.',
+          content_html: '<p>První <strong>druhé</strong> třetí</p>',
+          cover_image_alt: '',
+        },
+      ],
+    ])
   })
 
-  it('keeps the stored reading time when only the title and perex change', async () => {
-    const { fields } = await render_page()
+  // The API computes the reading time from the content on every write.
+  it('offers no reading time field and sends no reading time after a body edit', async () => {
+    const { screen, fields } = await render_page()
 
-    await fields.title.fill('Nový název')
-    await fields.perex.fill('Nový perex.')
-    await expect.element(fields.reading_minutes).toHaveValue('7')
-
-    await fields.save.click()
-
-    await vi.waitFor(() => expect(put_article).toHaveBeenCalledOnce())
-    expect(vi.mocked(put_article).mock.calls[0][1]).toMatchObject({
-      title: 'Nový název',
-      perex: 'Nový perex.',
-      reading_minutes: 7,
-    })
-  })
-
-  it('recomputes the reading time once the body text changes', async () => {
-    const { fields } = await render_page()
+    expect(screen.getByRole('textbox', { name: /Doba čtení/ }).query()).toBeNull()
+    expect(screen.getByText(/Doba čtení|dobu čtení/).query()).toBeNull()
 
     await fields.content.fill(words(201))
-    await expect.element(fields.reading_minutes).toHaveValue('2')
-
     await fields.save.click()
 
     await vi.waitFor(() => expect(put_article).toHaveBeenCalledOnce())
     expect(vi.mocked(put_article).mock.calls[0][1]).toMatchObject({
       content_html: `<p>${words(201)}</p>`,
-      reading_minutes: 2,
     })
-  })
-
-  it('saves a manual reading time set after a body edit', async () => {
-    const { fields } = await render_page()
-
-    await fields.content.fill('Úplně nový text')
-    await expect.element(fields.reading_minutes).toHaveValue('1')
-    await fields.reading_minutes.fill('5')
-
-    await fields.save.click()
-
-    await vi.waitFor(() => expect(put_article).toHaveBeenCalledOnce())
-    expect(vi.mocked(put_article).mock.calls[0][1].reading_minutes).toBe(5)
+    expect(vi.mocked(put_article).mock.calls[0][1]).not.toHaveProperty('reading_minutes')
   })
 
   it('keeps a published article editable and shows the slug the API returns', async () => {

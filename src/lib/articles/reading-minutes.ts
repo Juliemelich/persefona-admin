@@ -1,6 +1,3 @@
-// The reading speed of persefona-api `DefaultReadingMinutes`.
-const WORDS_PER_MINUTE = 200
-
 // Go's `unicode.IsSpace`, which `strings.Fields` splits on. JavaScript's `\s` differs: it has no
 // U+0085 and adds U+FEFF.
 const WHITESPACE_PATTERN =
@@ -38,9 +35,9 @@ function decode_whitespace_references(text: string) {
   )
 }
 
-// The visible words of an HTML fragment, counted like persefona-api: every tag is replaced by a
-// space (so `<h2>a</h2><h3>b</h3>` is two words), references are decoded and the text is split on
-// whitespace.
+// The visible words of an HTML fragment, counted like the persefona-api reading time: every tag is
+// replaced by a space (so `<h2>a</h2><h3>b</h3>` is two words), references are decoded and the
+// text is split on whitespace.
 export function get_reading_words(html: string) {
   const text = decode_whitespace_references(html.replace(/<[^>]*>/g, ' '))
   return text.split(WHITESPACE_PATTERN).filter((word) => word !== '')
@@ -48,40 +45,4 @@ export function get_reading_words(html: string) {
 
 export function has_visible_text(html: string) {
   return get_reading_words(html).length > 0
-}
-
-// ceil(words / 200), at least one minute - the API's `DefaultReadingMinutes`.
-export function estimate_reading_minutes(html: string) {
-  return Math.max(1, Math.ceil(get_reading_words(html).length / WORDS_PER_MINUTE))
-}
-
-// The API stores only `reading_minutes`, never whether it was estimated or set by hand. A stored
-// value is therefore kept for as long as the body text is the one it was stored with; any change
-// of the text replaces it with a fresh estimate, which the editor may override again.
-export function create_reading_minutes_tracker(
-  stored: { content_html: string; reading_minutes: number } | null
-) {
-  const stored_text = stored ? get_reading_words(stored.content_html).join(' ') : null
-  let last_text = stored_text ?? ''
-
-  return {
-    initial_minutes: stored ? stored.reading_minutes : estimate_reading_minutes(''),
-
-    // The number the field should show after the body became `content_html`, or null when the
-    // visible text has not changed and the field keeps its value, manual or not.
-    on_body_change(content_html: string) {
-      const words = get_reading_words(content_html)
-      const text = words.join(' ')
-      if (text === last_text) {
-        return null
-      }
-
-      last_text = text
-      if (stored && text === stored_text) {
-        return stored.reading_minutes
-      }
-
-      return Math.max(1, Math.ceil(words.length / WORDS_PER_MINUTE))
-    },
-  }
 }

@@ -59,10 +59,8 @@ every save. The API generates the slug (it stops following the title after the f
 publication), so the app never sends one and only shows the slug the API returns. Unsaved edits
 live only in page memory. Publishing, unpublishing and deleting are not part of this milestone.
 
-The reading time copies the API estimate (`ceil(words / 200)`, at least 1, words counted with every
-tag replaced by a space). The API stores only the number, so an opened article keeps its stored
-value while its body text is unchanged; any change of the text recomputes it, and the editor may
-override it again.
+The forms have no reading time field and never send `reading_minutes`: the API computes it from
+the content on every create and update, and returns it with the article.
 
 The body editor is TipTap, assembled from individual extensions in `src/lib/tiptap/article-editor.ts`
 (no StarterKit). Its schema must match the API `content_html` allowlist exactly: `p`, `br`,
