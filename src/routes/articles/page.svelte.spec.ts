@@ -7,6 +7,7 @@ import {
   unpublish_article,
 } from '$lib/api/articles'
 import { ApiError } from '$lib/errors'
+import '../../app.css'
 import type { AdminArticle, ArticleStatus } from '../../types/article'
 import Page from './+page.svelte'
 
@@ -248,24 +249,30 @@ describe('article actions on the articles page', () => {
       name: /Upravit článek Rozepsaný text/,
     })
 
-    await expect
-      .element(draft_row.getByRole('link', { name: 'Upravit článek Rozepsaný text' }))
-      .toHaveClass('min-h-10')
+    await expect.element(actions_cell).toHaveClass('text-end')
     await expect
       .element(draft_row.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }))
-      .toHaveClass('min-h-10')
-    await expect
-      .element(draft_row.getByRole('button', { name: 'Smazat článek Rozepsaný text' }))
-      .toHaveClass('min-h-10')
-    await expect.element(actions_cell).toHaveClass('w-44')
-    await expect.element(actions_cell).toHaveClass('text-end')
+      .toBeVisible()
 
     const published_row = screen
       .getByRole('table', { name: 'Publikované (1)' })
       .getByRole('row', { name: /Hotový článek/ })
-    await expect
-      .element(published_row.getByRole('button', { name: 'Stáhnout z webu článek Hotový článek' }))
-      .toBeVisible()
+    const edit = published_row.getByRole('link', { name: 'Upravit článek Hotový článek' })
+    const unpublish = published_row.getByRole('button', {
+      name: 'Stáhnout z webu článek Hotový článek',
+    })
+    const remove = published_row.getByRole('button', { name: 'Smazat článek Hotový článek' })
+
+    const [edit_box, unpublish_box, remove_box] = [edit, unpublish, remove].map((action) =>
+      action.element().getBoundingClientRect()
+    )
+    for (const box of [edit_box, unpublish_box, remove_box]) {
+      expect(box.width).toBe(32)
+      expect(box.height).toBe(32)
+      expect(box.top).toBe(edit_box.top)
+    }
+    expect(unpublish_box.left - edit_box.right).toBe(4)
+    expect(remove_box.left - unpublish_box.right).toBe(4)
   })
 
   it('publishes a draft without asking and reloads both lists from the API', async () => {

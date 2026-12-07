@@ -26,14 +26,10 @@
   } = $props()
 </script>
 
-{#snippet action_button(
-  action: ArticleAction,
-  article: AdminArticle,
-  variant: 'secondary' | 'danger'
-)}
+{#snippet action_button(action: ArticleAction, article: AdminArticle, variant: 'ghost' | 'danger')}
   <Button
     {variant}
-    size="sm"
+    size="icon"
     disabled={is_busy}
     class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
     title={ARTICLE_ACTION_LABELS[action]}
@@ -58,7 +54,7 @@
     <th scope="col" class="text-nowrap">
       {status === 'published' ? 'Publikováno' : 'Naposledy upraveno'}
     </th>
-    <th scope="col" class="w-44 text-end">Akce</th>
+    <th scope="col" class="w-1 text-end!">Akce</th>
   {/snippet}
 
   {#each articles as article (article.id)}
@@ -82,7 +78,7 @@
             : article.updated_at}
         />
       </td>
-      <td class="w-44 text-end">
+      <td class="text-end">
         <div class="flex flex-nowrap items-center justify-end gap-1">
           <a
             href={is_busy ? undefined : resolve('/articles/[id]', { id: article.id })}
@@ -90,7 +86,7 @@
             role={is_busy ? 'link' : undefined}
             tabindex={is_busy ? -1 : undefined}
             class={[
-              'relative inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-2.5 leading-5 font-semibold transition-colors',
+              'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors',
               'border-transparent bg-transparent text-admin-canvas-fg hover:bg-admin-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent',
               is_busy && 'cursor-not-allowed opacity-50',
             ]}
@@ -102,7 +98,7 @@
           {@render action_button(
             article.status === 'published' ? 'unpublish' : 'publish',
             article,
-            'secondary'
+            'ghost'
           )}
           {@render action_button('delete', article, 'danger')}
         </div>
