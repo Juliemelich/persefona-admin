@@ -20,6 +20,22 @@ Local ports are fixed to avoid colliding with M2safe: admin 5174, API 3001,
 PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must include
 `http://localhost:5174` for the local admin.
 
+## Production container
+
+Set `PUBLIC_API_BASE_URL` as a Docker build argument in the admin service. On Railway, use
+`https://api.persefona.cz` without a trailing slash and set the service's target port to `80`.
+The URL is public and built into the SPA; changing it requires a rebuild, not just changing
+nginx's runtime environment. Do not pass credentials or API keys to this build.
+
+```sh
+docker build --build-arg PUBLIC_API_BASE_URL=http://localhost:3001 -t persefona-admin:local .
+docker run --rm -p 127.0.0.1:8080:80 persefona-admin:local
+```
+
+nginx returns the SPA for direct visits such as `/articles/15`. The client still checks the
+session and redirects an unauthenticated visitor to `/login`. Missing assets return `404`;
+fingerprinted assets are cached long-term, while the HTML and `/_app/env.js` are revalidated.
+
 ## Scripts
 
 - `npm run dev` / `npm run build` / `npm run preview`

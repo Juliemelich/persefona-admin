@@ -1,0 +1,20 @@
+FROM node:24.22.2-alpine3.23@sha256:9b69af715c7f9d038150b54ccccbaeffa9064bbc93e2904c29591ca097316af1 AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+ARG PUBLIC_API_BASE_URL
+ENV PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL
+
+COPY . .
+RUN test -n "$PUBLIC_API_BASE_URL" && npm run build
+
+FROM nginx:1.31.2-alpine3.23@sha256:54f2a904c251d5a34adf545a72d32515a15e08418dae0266e23be2e18c66fefa
+
+COPY --from=builder /app/build /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+ENV PORT=80
+EXPOSE 80
