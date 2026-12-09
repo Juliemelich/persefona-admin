@@ -32,6 +32,13 @@ describe('layout guard', () => {
     expect(get(user)).toBeNull()
   })
 
+  it('protects the profile page like every other page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(get_session).mockRejectedValue(new ApiError('Unauthorized', 401))
+
+    await expect(run_load('/profile')).rejects.toMatchObject({ status: 302, location: '/login' })
+  })
+
   it('lets the login page load without a session', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(get_session).mockRejectedValue(new ApiError('Unauthorized', 401))

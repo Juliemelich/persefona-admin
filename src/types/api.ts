@@ -9,6 +9,20 @@ export type PostLoginRequest = { email: string; password: string }
 
 export type GetSessionResponse = ApiResponse<Staff>
 
+// `domain.Session` in persefona-api: the login, refresh and password change body. The tokens
+// themselves only ever arrive as HttpOnly cookies.
+export type Session = { staff: Staff; access_expires_in: number; refresh_expires_in: number }
+
+// `ChangeEmailRequest` in persefona-api. The account is always the signed-in one.
+export type PatchProfileEmailRequest = { email: string; current_password: string }
+
+export type PatchProfileEmailResponse = ApiResponse<Staff>
+
+// `ChangePasswordRequest` in persefona-api.
+export type PatchProfilePasswordRequest = { current_password: string; new_password: string }
+
+export type PatchProfilePasswordResponse = ApiResponse<Session>
+
 export type GetArticlesRequest = { status?: ArticleStatus; limit?: number; offset?: number }
 
 export type GetArticlesResponse = ApiResponse<AdminArticle[]>

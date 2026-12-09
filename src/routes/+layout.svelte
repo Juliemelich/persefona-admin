@@ -14,7 +14,10 @@
 
   let { children } = $props()
 
-  const nav_items = [{ href: '/articles', label: 'Články' }] as const
+  const nav_items = [
+    { href: '/articles', label: 'Články', icon: RiArticleLine },
+    { href: '/profile', label: 'Profil', icon: RiUser3Line },
+  ] as const
   type NavItem = (typeof nav_items)[number]
 
   let is_sidebar_open = $state(false)
@@ -128,7 +131,7 @@
                     : 'text-admin-canvas-fg hover:bg-admin-surface-hover hover:text-admin-accent',
                 ]}
               >
-                <RiArticleLine class="size-5 shrink-0" aria-hidden="true" />
+                <item.icon class="size-5 shrink-0" aria-hidden="true" />
                 {item.label}
               </a>
             </li>
