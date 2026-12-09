@@ -1,10 +1,12 @@
 import { get } from 'svelte/store'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { goto } from '$app/navigation'
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { user } from '$lib/stores/auth'
 import { FakeXhr, next_xhr } from './fake_xhr'
-import { api_fetch, api_upload } from './fetch'
+
+let api_fetch: typeof import('./fetch').api_fetch
+let api_upload: typeof import('./fetch').api_upload
 
 const navigation_state = vi.hoisted(() => ({
   navigating: { to: null as { url: URL } | null },
@@ -37,7 +39,19 @@ function make_cover_body() {
   return body
 }
 
+beforeEach(async () => {
+  vi.resetModules()
+  // Keep the store shared with the assertions when reloading the API module.
+  vi.doMock('$lib/stores/auth', () => ({ user }))
+  vi.doMock('$lib/errors', () => ({ ApiError, ApiValidationError }))
+  const api = await import('./fetch')
+  api_fetch = api.api_fetch
+  api_upload = api.api_upload
+})
+
 afterEach(() => {
+  vi.doUnmock('$lib/stores/auth')
+  vi.doUnmock('$lib/errors')
   vi.unstubAllGlobals()
   FakeXhr.instances = []
   vi.mocked(goto).mockClear()
@@ -153,8 +167,39 @@ describe('api_fetch', () => {
       expect(get_call(fetch_mock, 1).url).toBe('https://api.example.test/v1/auth/staff/refresh')
       expect(get(user)).toBeNull()
       expect(goto).toHaveBeenCalledExactlyOnceWith('/login')
+      await expect(api_fetch('/v1/auth/staff/userinfo', { method: 'GET' })).rejects.toMatchObject({
+        status: 401,
+      })
+      await expect(api_upload('/v1/cover', 'PUT', make_cover_body())).rejects.toMatchObject({
+        status: 401,
+      })
+      expect(FakeXhr.instances).toHaveLength(0)
+      expect(fetch_mock).toHaveBeenCalledTimes(2)
     }
   )
+
+  it('blocks requests until an explicit login succeeds', async () => {
+    const fetch_mock = vi
+      .fn()
+      .mockResolvedValueOnce(json_response(401, {}))
+      .mockResolvedValueOnce(json_response(401, {}))
+      .mockResolvedValueOnce(json_response(401, {}))
+      .mockResolvedValueOnce(json_response(200, {}))
+      .mockResolvedValueOnce(json_response(200, { data: staff }))
+    vi.stubGlobal('fetch', fetch_mock)
+    vi.stubGlobal('location', { pathname: '/login' })
+
+    await expect(api_fetch('/v1/auth/staff/userinfo', {})).rejects.toMatchObject({ status: 401 })
+    await expect(api_fetch('/v1/auth/staff/login', { method: 'POST' })).rejects.toMatchObject({
+      status: 401,
+    })
+    await expect(api_fetch('/v1/auth/staff/userinfo', {})).rejects.toMatchObject({ status: 401 })
+    expect(fetch_mock).toHaveBeenCalledTimes(3)
+
+    await api_fetch('/v1/auth/staff/login', { method: 'POST' })
+    await expect(api_fetch('/v1/auth/staff/userinfo', {})).resolves.toEqual({ data: staff })
+    expect(fetch_mock).toHaveBeenCalledTimes(5)
+  })
 
   it('shares one refresh between concurrent 401 responses', async () => {
     let finish_refresh = (_: Response) => {}

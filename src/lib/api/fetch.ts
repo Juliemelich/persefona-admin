@@ -7,11 +7,31 @@ import { user } from '$lib/stores/auth'
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS']
 const REFRESH_PATH = '/v1/auth/staff/refresh'
+const LOGIN_PATH = '/v1/auth/staff/login'
+const ENDED_SESSION_KEY = 'persefona.session-ended'
 // A 401 from these means wrong credentials or a session that is already gone, never an expired
 // access token, so they are not refreshed.
-const NO_REFRESH_PATHS = ['/v1/auth/staff/login', REFRESH_PATH, '/v1/auth/staff/logout']
+const NO_REFRESH_PATHS = [LOGIN_PATH, REFRESH_PATH, '/v1/auth/staff/logout']
 
 let refresh_promise: Promise<boolean> | null = null
+let session_ended = false
+
+export function is_session_ended() {
+  try {
+    return session_ended || globalThis.sessionStorage?.getItem(ENDED_SESSION_KEY) === '1'
+  } catch {
+    return session_ended
+  }
+}
+
+function resume_session_requests() {
+  session_ended = false
+  try {
+    globalThis.sessionStorage?.removeItem(ENDED_SESSION_KEY)
+  } catch {
+    // The in-memory guard still works when browser storage is unavailable.
+  }
+}
 
 export function get_api_url(path: string) {
   const base_url = env.PUBLIC_API_BASE_URL
@@ -65,6 +85,15 @@ async function read_error(res: Response) {
 // Clears the user once the session cannot be recovered. The login page is left in place so it can
 // show its own error, and a navigation already heading there is not restarted.
 function end_session() {
+  if (is_session_ended()) return
+
+  session_ended = true
+  try {
+    // Store only the signed-out marker so a reload cannot retry rejected cookies.
+    globalThis.sessionStorage?.setItem(ENDED_SESSION_KEY, '1')
+  } catch {
+    // The in-memory guard still works when browser storage is unavailable.
+  }
   user.set(null)
 
   const login_path = resolve('/login')
@@ -159,23 +188,33 @@ function send_upload(path: string, method: string, body: FormData, options: Uplo
 // An expired access token gets one refresh and one retry. The retry calls send_request directly,
 // never back through here, so a second 401 ends the session below instead of refreshing again.
 async function request<R>(path: string, send_request: () => Promise<Response>): Promise<R> {
+  const is_login = path === LOGIN_PATH
+  if (!is_login && is_session_ended()) throw new ApiError('Session ended.', 401)
+
   let res = await send_request()
+
+  if (!is_login && is_session_ended()) throw new ApiError('Session ended.', 401)
 
   if (res.status === 401 && !NO_REFRESH_PATHS.includes(path)) {
     if (!(await refresh_session())) {
       throw await read_error(res)
     }
 
+    if (is_session_ended()) throw new ApiError('Session ended.', 401)
     res = await send_request()
   }
 
   if (res.status === 401) {
-    end_session()
+    if (is_login) user.set(null)
+    else end_session()
   }
 
   if (!res.ok) {
     throw await read_error(res)
   }
+
+  if (is_login) resume_session_requests()
+  else if (is_session_ended()) throw new ApiError('Session ended.', 401)
 
   if (res.status === 204) {
     return undefined as R

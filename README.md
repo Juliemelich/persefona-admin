@@ -55,11 +55,12 @@ fingerprinted assets are cached long-term, while the HTML and `/_app/env.js` are
 - A 401 from any other endpoint triggers one `POST /v1/auth/staff/refresh` (credentials included,
   `X-Requested-With` set) and, if it succeeds, one retry of the original request. Concurrent 401s
   share the same in-flight refresh. If the refresh fails, or the retry returns 401 again, the
-  signed-in user is cleared and the app navigates to `/login`; on `/login` itself it only clears
-  the user, so the login error can render. 401s from login, refresh and logout are never refreshed.
-- The root `+layout.ts` guards every route by asking the API for the session on each load, even
-  when a user is cached in memory: without a session it redirects to `/login`, and `/login` with a
-  session redirects to `/`.
+  signed-in user is cleared and the app navigates to `/login`. Only an explicit login request can
+  reach the API from that tab until login succeeds. A non-secret signed-out marker (not a token or
+  user data) in `sessionStorage` keeps this guard in place on reload. 401s from login, refresh and
+  logout are never refreshed.
+- The root `+layout.ts` checks the session on each load unless it has already been ended. Without
+  a session it redirects protected routes to `/login`; `/login` with a session redirects to `/`.
 
 ## Articles
 
