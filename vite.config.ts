@@ -18,6 +18,12 @@ const svelteRemixiconResolver = {
 export default defineConfig({
   plugins: [svelteRemixiconResolver, tailwindcss(), sveltekit(), devtoolsJson()],
 
+  // Playwright MCP writes screenshots and snapshots here during visual checks; watching them would
+  // reload the dev server.
+  server: {
+    watch: { ignored: ['**/.playwright-mcp/**'] },
+  },
+
   test: {
     expect: { requireAssertions: true },
 
