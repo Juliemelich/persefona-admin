@@ -1,10 +1,12 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. Stage B adds Czech article management. Current milestone: authenticated article list with drafts and published articles clearly distinguished. Later milestones add article create/edit and lifecycle actions. Do not implement images, English translations, or other website sections.
+SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image) and the staff member's own profile. Further sections come as separate approved tasks; their plan will live in `persefona-api/docs/_navrh/SECTIONS.md`, created in the section analysis task. English translations stay out of scope until decided.
+
+Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
 ## Reference and conventions
 
-Use `M2safe/m2safe-admin` as the primary UX, component, and dependency reference. Use `adapter-static` with `fallback: 'index.html'`, `export const ssr = false`, Svelte 5 runes, TypeScript strict, Tailwind 4, existing SvelteKit/Vitest/Playwright tooling, and the same package versions/configuration conventions as the local reference. Match repository conventions: TypeScript variables/functions `snake_case`, types PascalCase, Svelte components PascalCase, two-space indentation, single quotes, no semicolons, Prettier `printWidth: 100` and Tailwind class sorting. Use existing patterns/components rather than adding dependencies.
+Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one component family; the m2safe `/about` page with the API `aboutpage` module is the single-page editing pattern). Colours, font and logo are Persefona's. Never adopt their localStorage/Bearer authentication or components that read tokens themselves (such as their `UploadArea`); see the exceptions and the alignment plan in `00-pracovni-postup.md`. Use `adapter-static` with `fallback: 'index.html'`, `export const ssr = false`, Svelte 5 runes, TypeScript strict, Tailwind 4, existing SvelteKit/Vitest/Playwright tooling, and the same package versions/configuration conventions as the local reference. Match repository conventions: TypeScript variables/functions `snake_case`, types PascalCase, Svelte components PascalCase, two-space indentation, single quotes, no semicolons, Prettier `printWidth: 100` and Tailwind class sorting. Use existing patterns/components rather than adding dependencies.
 
 ## Authentication and safety
 
@@ -12,7 +14,7 @@ Use `M2safe/m2safe-admin` as the primary UX, component, and dependency reference
 - API session is cookie-based: Secure, HttpOnly, SameSite=Lax. Never store tokens in localStorage/sessionStorage or expose them to JavaScript.
 - Cross-origin requests include credentials. The API uses explicit CORS allowlists.
 - Every mutating request sends `X-Requested-With`; do not build form CSRF tokens.
-- Keep login page accessible without a session; redirect unauthenticated protected routes to `/login`; after successful login show the empty admin shell.
+- Keep login page accessible without a session; redirect unauthenticated protected routes to `/login`; after successful login show the admin shell.
 - Production origins: `admin.persefona.cz` and `api.persefona.cz`.
 
 ## Local ports
@@ -27,8 +29,8 @@ Copy the complete color-token names/values from the `@theme` block of `persefona
 
 The API `content_html` allowlist is exactly `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No other elements or attributes are allowed.
 
-When article editing is implemented, TipTap extensions and marks must match this API allowlist exactly. The editor configuration and API sanitizer are one binding contract: do not enable formatting the API will remove, and do not broaden the API without updating the editor and both repositories' tests and documentation together.
+The article editor (`src/lib/tiptap/article-editor.ts`) must match this API allowlist exactly; `src/lib/tiptap/article-editor.svelte.spec.ts` enforces it. The editor configuration and API sanitizer are one binding contract: do not enable formatting the API will remove, and do not broaden the API without updating the editor and both repositories' tests and documentation together.
 
 ## Commands and Git
 
-Use the reference package scripts; required checks are `npm run lint` and `npm run check`. Work on local `main`; do not create branches, configure remotes, access GitHub, or push. Stage reviewed changes and show the staged diff; commit only after explicit user approval. Do not put secrets in tracked files. `npm run dev` should be started only when requested for verification and stopped afterward.
+Use the reference package scripts; required checks are `npm run lint` and `npm run check`. Git workflow and handoff: see `persefona-api/docs/_navrh/00-pracovni-postup.md`; do not configure remotes or access GitHub. Do not put secrets in tracked files. `npm run dev` should be started only when requested for verification and stopped afterward.
