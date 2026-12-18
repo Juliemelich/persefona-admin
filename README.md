@@ -1,8 +1,12 @@
 # persefona-admin
 
 Administration of Persefona: a SvelteKit SPA (`adapter-static`, `fallback: 'index.html'`,
-`ssr = false`). The current scope is the login page, the shell shown after login and the
-list of Czech articles at `/articles` and creating and editing them.
+`ssr = false`). The current scope is the login page, the shell shown after login, Czech articles
+at `/articles` (list, create, edit, publish, unpublish, delete and cover image) and the signed-in
+staff member's own profile at `/profile`.
+
+The shared workflow for the three Persefona repos is in
+`persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
 ## Setup
 
@@ -74,7 +78,8 @@ of a partial list.
 published article (`GET`/`PUT /v1/admin/articles/{id}`). Title, perex and content are required on
 every save. The API generates the slug (it stops following the title after the first
 publication), so the app never sends one and only shows the slug the API returns. Unsaved edits
-live only in page memory. Publishing, unpublishing and deleting are not part of this milestone.
+live only in page memory. The list offers publishing, unpublishing and deleting; unpublishing and
+deleting ask for confirmation first.
 
 The forms have no reading time field and never send `reading_minutes`: the API computes it from
 the content on every create and update, and returns it with the article.
