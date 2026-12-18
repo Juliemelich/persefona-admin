@@ -24,3 +24,6 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 .claude
+
+# Playwright MCP output (visual checks)
+.playwright-mcp/
