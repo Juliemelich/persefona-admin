@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resolve } from '$app/paths'
+  import type { Pathname } from '$app/types'
   import type { Snippet } from 'svelte'
   import { RiArrowLeftLine } from 'svelte-remixicon'
 
@@ -10,8 +12,8 @@
   }: {
     title: string
     description?: string
-    // A link to the parent page, shown above the heading. The href is already resolved.
-    back?: { href: string; label: string }
+    // A link to the parent page, shown above the heading.
+    back?: { href: Pathname; label: string }
     // Page-wide actions, shown to the right of the heading, or under it on narrow screens.
     actions?: Snippet
   } = $props()
@@ -20,7 +22,7 @@
 <header class="grid gap-3">
   {#if back}
     <a
-      href={back.href}
+      href={resolve(back.href)}
       class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
     >
       <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
