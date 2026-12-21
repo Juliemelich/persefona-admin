@@ -38,6 +38,9 @@
   /* Brand accent stripe on the top edge of the header. Decorative only. */
   --color-admin-surface-accent: var(--color-brand-500);
 
+  /* Veil behind a modal dialog and the open mobile navigation. Decorative only. */
+  --color-admin-backdrop: color-mix(in oklab, var(--color-ink-900) 60%, transparent);
+
   /* Fill of a loading placeholder. Decorative only, the loading is announced as text. */
   --color-admin-skeleton: var(--color-gray-200);
 

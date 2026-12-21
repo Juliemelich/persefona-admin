@@ -8,13 +8,17 @@ describe('get_action_confirmation', () => {
   })
 
   it('names the article and the public site before taking it off the site', () => {
-    const text = get_action_confirmation('unpublish', 'Jarní výsadba')
+    const confirmation = get_action_confirmation('unpublish', 'Jarní výsadba')
+    expect(confirmation?.confirm_label).toBe('Stáhnout z webu')
+    const text = confirmation?.text
     expect(text).toContain('„Jarní výsadba“')
     expect(text).toContain('z webu')
   })
 
   it('names the article and warns that deleting cannot be undone here', () => {
-    const text = get_action_confirmation('delete', 'Jarní výsadba')
+    const confirmation = get_action_confirmation('delete', 'Jarní výsadba')
+    expect(confirmation?.confirm_label).toBe('Smazat')
+    const text = confirmation?.text
     expect(text).toContain('„Jarní výsadba“')
     expect(text).toContain('nepůjde obnovit')
   })

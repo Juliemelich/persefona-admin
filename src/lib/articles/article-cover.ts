@@ -1,3 +1,4 @@
+import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiError, ApiValidationError } from '$lib/errors'
 
 // The types the file picker offers. The API decides what it accepts and answers anything else with
@@ -18,8 +19,12 @@ export const COVER_ACTION_ERROR_TITLES: Record<CoverAction, string> = {
 
 // The cover endpoints change the stored article at once, unlike the form fields, which wait for a
 // save. Removing therefore needs an explicit yes, like the other destructive actions.
-export function get_cover_confirmation(title: string) {
-  return `Odstranit úvodní obrázek článku „${title}“? Obrázek se smaže hned, ne až při uložení formuláře.`
+export function get_cover_confirmation(title: string): ConfirmationRequest {
+  return {
+    title: 'Odstranit úvodní obrázek',
+    text: `Odstranit úvodní obrázek článku „${title}“? Obrázek se smaže hned, ne až při uložení formuláře.`,
+    confirm_label: 'Odstranit obrázek',
+  }
 }
 
 export function get_cover_error_message(action: CoverAction, error: unknown) {

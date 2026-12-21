@@ -313,7 +313,6 @@ describe('article actions on the edit page', () => {
   })
 
   it('takes the article off the site only after confirmation and keeps unsaved edits', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { screen, fields } = await render_page(published_article)
     vi.mocked(unpublish_article).mockResolvedValue({ data: make_article() })
     const unpublish = screen.getByRole('button', { name: 'Stáhnout z webu' })
@@ -321,13 +320,16 @@ describe('article actions on the edit page', () => {
     await fields.title.fill('Neuložený název')
     await unpublish.click()
 
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toContain('z webu')
+    const dialog = screen.getByRole('dialog', { name: 'Stáhnout článek z webu' })
+    await expect.element(dialog).toHaveTextContent('z webu')
+    await dialog.getByRole('button', { name: 'Zrušit' }).click()
+    await expect.element(dialog).not.toBeInTheDocument()
+
     expect(unpublish_article).not.toHaveBeenCalled()
     await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
 
-    confirm.mockReturnValue(true)
     await unpublish.click()
+    await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
     await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
     await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl stažen z webu.')
@@ -338,20 +340,22 @@ describe('article actions on the edit page', () => {
   })
 
   it('deletes the article only after confirmation and returns to the list', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { screen } = await render_page()
     vi.mocked(delete_article).mockResolvedValue(undefined)
     const delete_button = screen.getByRole('button', { name: 'Smazat' })
 
     await delete_button.click()
 
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toContain('nepůjde obnovit')
+    const dialog = screen.getByRole('dialog', { name: 'Smazat článek' })
+    await expect.element(dialog).toHaveTextContent('nepůjde obnovit')
+    await dialog.getByRole('button', { name: 'Zavřít dialog' }).click()
+    await expect.element(dialog).not.toBeInTheDocument()
+
     expect(delete_article).not.toHaveBeenCalled()
     expect(goto).not.toHaveBeenCalled()
 
-    confirm.mockReturnValue(true)
     await delete_button.click()
+    await dialog.getByRole('button', { name: 'Smazat' }).click()
 
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
     expect(delete_article).toHaveBeenCalledExactlyOnceWith('7')
@@ -360,12 +364,12 @@ describe('article actions on the edit page', () => {
 
   it('stays on the article with its edits when deleting fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { screen, fields } = await render_page()
     vi.mocked(delete_article).mockRejectedValue(new TypeError('Failed to fetch'))
 
     await fields.title.fill('Neuložený název')
     await screen.getByRole('button', { name: 'Smazat' }).click()
+    await screen.getByRole('dialog').getByRole('button', { name: 'Smazat' }).click()
 
     await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo smazat')
     await expect.element(screen.getByRole('alert')).toHaveTextContent('připojení k internetu')
@@ -546,7 +550,6 @@ describe('cover image on the edit page', () => {
   })
 
   it('removes the cover only after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { screen } = await render_page(
       make_article({ cover_image_url: COVER_URL, cover_image_alt: 'Kočka na okně' })
     )
@@ -555,16 +558,20 @@ describe('cover image on the edit page', () => {
 
     await remove.click()
 
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toContain('Odstranit úvodní obrázek')
+    const dialog = screen.getByRole('dialog', { name: 'Odstranit úvodní obrázek' })
+    await expect.element(dialog).toHaveTextContent('smaže hned')
+    await dialog.getByRole('button', { name: 'Zrušit' }).click()
+    await expect.element(dialog).not.toBeInTheDocument()
+
     expect(delete_article_cover).not.toHaveBeenCalled()
     await expect.element(screen.getByRole('img', { name: PREVIEW_NAME })).toBeVisible()
 
-    confirm.mockReturnValue(true)
     await remove.click()
+    await dialog.getByRole('button', { name: 'Odstranit obrázek' }).click()
 
     await expect.element(screen.getByText('Obrázek byl odstraněn.')).toBeVisible()
     expect(delete_article_cover).toHaveBeenCalledExactlyOnceWith('7')
+    await expect.element(dialog).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: PREVIEW_NAME }).query()).toBeNull()
     expect(screen.getByRole('button', { name: 'Odstranit obrázek' }).query()).toBeNull()
     await expect.element(screen.getByLabelText('Nahrát obrázek')).toBeEnabled()
@@ -624,11 +631,11 @@ describe('cover image on the edit page', () => {
 
   it('says when removing the cover failed', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { screen } = await render_page(make_article({ cover_image_url: COVER_URL }))
     vi.mocked(delete_article_cover).mockRejectedValue(new ApiError('Internal server error.', 500))
 
     await screen.getByRole('button', { name: 'Odstranit obrázek' }).click()
+    await screen.getByRole('dialog').getByRole('button', { name: 'Odstranit obrázek' }).click()
 
     await expect
       .element(screen.getByRole('alert'))

@@ -40,8 +40,10 @@
   import { ApiError, ApiValidationError } from '$lib/errors'
   import type { AdminArticle } from '../../types/article'
   import Alert from './Alert.svelte'
+  import { Confirmation } from '$lib/confirmation.svelte'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Button from './Button.svelte'
+  import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
   import RichTextEditor from './RichTextEditor.svelte'
   import Spinner from './Spinner.svelte'
@@ -104,6 +106,8 @@
   // A picked file that could not be stored, kept so it can be sent again without picking it anew.
   let pending_cover_file = $state<File | null>(null)
   let is_destroyed = false
+
+  const confirmation = new Confirmation()
 
   let is_busy = $derived(pending_action !== null || cover_action !== null)
   // Once every byte is sent the API still resizes the image, which can take a while.
@@ -278,8 +282,12 @@
       return
     }
 
-    const confirmation = get_action_confirmation(action, current_article.title)
-    if (confirmation !== null && !window.confirm(confirmation)) {
+    const request = get_action_confirmation(action, current_article.title)
+    if (request !== null && !(await confirmation.ask(request))) {
+      return
+    }
+    // The article may have been acted on while the question was open.
+    if (is_busy || current_article === null) {
       return
     }
 
@@ -421,7 +429,10 @@
     if (is_busy || current_article === null) {
       return
     }
-    if (!window.confirm(get_cover_confirmation(current_article.title))) {
+    if (!(await confirmation.ask(get_cover_confirmation(current_article.title)))) {
+      return
+    }
+    if (is_busy || current_article === null) {
       return
     }
 
@@ -719,3 +730,5 @@
     </p>
   {/if}
 </form>
+
+<ConfirmDialog {confirmation} />

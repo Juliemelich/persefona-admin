@@ -1,3 +1,4 @@
+import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiError, ApiValidationError } from '$lib/errors'
 
 export type ArticleAction = 'publish' | 'unpublish' | 'delete'
@@ -29,12 +30,23 @@ export const ARTICLE_ACTION_ERROR_TITLES: Record<ArticleAction, string> = {
 
 // Taking an article off the site and deleting it both need an explicit yes. A deleted article
 // disappears from every list here, so this admin cannot bring it back.
-export function get_action_confirmation(action: ArticleAction, title: string) {
+export function get_action_confirmation(
+  action: ArticleAction,
+  title: string
+): ConfirmationRequest | null {
   if (action === 'unpublish') {
-    return `Stáhnout článek „${title}“ z webu? Na webu přestane být vidět a vrátí se mezi koncepty.`
+    return {
+      title: 'Stáhnout článek z webu',
+      text: `Stáhnout článek „${title}“ z webu? Na webu přestane být vidět a vrátí se mezi koncepty.`,
+      confirm_label: ARTICLE_ACTION_LABELS.unpublish,
+    }
   }
   if (action === 'delete') {
-    return `Smazat článek „${title}“? Smazaný článek zmizí z administrace a nepůjde obnovit.`
+    return {
+      title: 'Smazat článek',
+      text: `Smazat článek „${title}“? Smazaný článek zmizí z administrace a nepůjde obnovit.`,
+      confirm_label: ARTICLE_ACTION_LABELS.delete,
+    }
   }
   return null
 }

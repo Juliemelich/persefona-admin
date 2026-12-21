@@ -18,7 +18,9 @@
   } from '$lib/articles/article-actions'
   import Alert from '$lib/components/Alert.svelte'
   import ArticleTable from '$lib/components/ArticleTable.svelte'
+  import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
+  import { Confirmation } from '$lib/confirmation.svelte'
   import type { AdminArticle } from '../../types/article'
 
   const ACTION_REQUESTS: Record<ArticleAction, (id: string) => Promise<unknown>> = {
@@ -38,6 +40,8 @@
   let pending_action = $state<ArticleAction | null>(null)
   let action_error = $state<{ title: string; text: string } | null>(null)
   let action_message = $state('')
+
+  const confirmation = new Confirmation()
 
   // Resolves whether both lists were replaced. Both are shown only once every page of both has
   // arrived, never a partial one.
@@ -70,8 +74,12 @@
       return
     }
 
-    const confirmation = get_action_confirmation(action, article.title)
-    if (confirmation !== null && !window.confirm(confirmation)) {
+    const request = get_action_confirmation(action, article.title)
+    if (request !== null && !(await confirmation.ask(request))) {
+      return
+    }
+    // Another action may have started while the question was open.
+    if (pending_action !== null) {
       return
     }
 
@@ -194,3 +202,5 @@
     </section>
   {/if}
 </div>
+
+<ConfirmDialog {confirmation} />
