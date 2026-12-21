@@ -308,6 +308,8 @@
 
     // A deleted article has nothing left to act on, so the form stays disabled while it leaves.
     if (action === 'delete') {
+      // Shown on the page the form leaves for, as the form itself goes away.
+      toast.success(`${ARTICLE_ACTION_DONE.delete}.`)
       await ondeleted?.()
       return
     }

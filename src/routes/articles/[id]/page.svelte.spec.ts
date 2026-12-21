@@ -367,6 +367,7 @@ describe('article actions on the edit page', () => {
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
     expect(delete_article).toHaveBeenCalledExactlyOnceWith('7')
     expect(vi.mocked(goto).mock.calls[0][0]).toBe('/articles')
+    expect(toast_texts()).toEqual(['Článek byl smazán.'])
   })
 
   it('stays on the article with its edits when deleting fails', async () => {
@@ -382,6 +383,7 @@ describe('article actions on the edit page', () => {
     await expect.element(screen.getByRole('alert')).toHaveTextContent('připojení k internetu')
     await expect.element(fields.title).toHaveValue('Neuložený název')
     expect(goto).not.toHaveBeenCalled()
+    expect(toast_texts()).toEqual([])
   })
 })
 
