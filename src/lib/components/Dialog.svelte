@@ -90,16 +90,16 @@
     <h2 id="{id}-title" class="min-w-0 flex-1 pt-2 text-lg leading-7 font-semibold wrap-break-word">
       {title}
     </h2>
-    <Button
-      variant="ghost"
-      class="size-11 shrink-0 justify-center px-0"
+    <button
+      type="button"
+      class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-admin-canvas-fg transition-colors hover:bg-admin-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
       title="Zavřít dialog"
       disabled={busy}
       onclick={close}
     >
       <RiCloseLine class="size-5" aria-hidden="true" />
       <span class="sr-only">Zavřít dialog</span>
-    </Button>
+    </button>
   </header>
 
   <div id="{id}-body" class="py-4 leading-6 wrap-break-word md:py-6">
