@@ -43,6 +43,7 @@
   import { toast } from '$lib/toast.svelte'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Button from './Button.svelte'
+  import Card from './Card.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
   import RichTextEditor from './RichTextEditor.svelte'
@@ -454,19 +455,19 @@
 
 <form class="grid gap-6" novalidate onsubmit={handle_submit}>
   {#if current_article}
-    <dl
-      class="grid gap-x-6 gap-y-3 rounded-xl border border-admin-surface-border bg-admin-surface p-4 text-sm leading-5 sm:grid-cols-[auto_1fr]"
-    >
-      <dt class="font-medium">Stav</dt>
-      <dd><ArticleStatusBadge status={current_article.status} /></dd>
-      <dt class="font-medium">Slug</dt>
-      <dd class="grid gap-1">
-        <code class="font-mono text-xs break-all">{current_article.slug}</code>
-        <span class="text-admin-canvas-muted">
-          Slug vytváří API z názvu. Po prvním publikování se už nemění.
-        </span>
-      </dd>
-    </dl>
+    <Card>
+      <dl class="grid gap-x-6 gap-y-3 text-sm leading-5 sm:grid-cols-[auto_1fr]">
+        <dt class="font-medium">Stav</dt>
+        <dd><ArticleStatusBadge status={current_article.status} /></dd>
+        <dt class="font-medium">Slug</dt>
+        <dd class="grid gap-1">
+          <code class="font-mono text-xs break-all">{current_article.slug}</code>
+          <span class="text-admin-canvas-muted">
+            Slug vytváří API z názvu. Po prvním publikování se už nemění.
+          </span>
+        </dd>
+      </dl>
+    </Card>
 
     {#if current_article.status === 'published'}
       <p class="leading-6 text-admin-canvas-muted">
@@ -511,7 +512,7 @@
     onblur={() => (touched.content_html = true)}
   />
 
-  <fieldset class="grid gap-4 rounded-xl border border-admin-surface-border bg-admin-surface p-4">
+  <Card element="fieldset" class="grid gap-4">
     <legend class="px-1 font-semibold">Úvodní obrázek</legend>
 
     {#if current_article?.cover_image_url}
@@ -624,7 +625,7 @@
       oninput={() => handle_field_input('cover_image_alt')}
       onblur={() => (touched.cover_image_alt = true)}
     />
-  </fieldset>
+  </Card>
 
   <div class="flex flex-wrap items-center gap-4">
     <Button

@@ -4,6 +4,7 @@
   import { get_session, post_login } from '$lib/api/auth'
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
+  import Card from '$lib/components/Card.svelte'
   import Input from '$lib/components/Input.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiError, ApiValidationError } from '$lib/errors'
@@ -112,10 +113,7 @@
 </svelte:head>
 
 <div class="flex min-h-dvh items-center justify-center p-4 md:p-8">
-  <section
-    class="w-full max-w-md rounded-2xl border border-admin-surface-border bg-admin-surface p-6 shadow-sm md:p-8"
-    aria-labelledby="login-title"
-  >
+  <Card element="section" class="w-full max-w-md" aria-labelledby="login-title">
     <p class="text-sm leading-5 font-semibold tracking-wide text-admin-accent uppercase">
       Persefona
     </p>
@@ -166,5 +164,5 @@
         {is_logging_in ? 'Přihlašuji…' : ''}
       </p>
     </form>
-  </section>
+  </Card>
 </div>

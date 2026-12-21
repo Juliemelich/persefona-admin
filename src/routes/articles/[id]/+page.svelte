@@ -1,11 +1,11 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
-  import { RiArrowLeftLine } from 'svelte-remixicon'
   import { get_article } from '$lib/api/articles'
   import Alert from '$lib/components/Alert.svelte'
   import ArticleForm from '$lib/components/ArticleForm.svelte'
-  import Spinner from '$lib/components/Spinner.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
+  import Skeleton from '$lib/components/Skeleton.svelte'
   import { ApiError } from '$lib/errors'
   import type { AdminArticle } from '../../../types/article'
   import type { PageProps } from './$types'
@@ -60,22 +60,16 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
-  <header class="grid gap-3">
-    <a
-      href={resolve('/articles')}
-      class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
-    >
-      <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
-      Zpět na články
-    </a>
-    <h1 class="text-3xl leading-9.5 font-semibold">Upravit článek</h1>
-  </header>
+  <PageHeader title="Upravit článek" back={{ href: '/articles', label: 'Zpět na články' }} />
 
   {#if is_loading}
-    <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
-      <Spinner class="size-5" />
-      Načítání článku…
-    </p>
+    <div class="grid gap-6">
+      <p role="status" class="sr-only">Načítání článku…</p>
+      <Skeleton type="card" class="h-28" />
+      <Skeleton type="input" label="Název" />
+      <Skeleton type="card" class="h-24" />
+      <Skeleton type="card" class="h-72" />
+    </div>
   {:else if loading_error}
     <Alert title="Chyba" text={loading_error} />
   {:else if article}

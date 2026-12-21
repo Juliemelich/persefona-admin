@@ -2,7 +2,10 @@
   import { patch_profile_email, patch_profile_password } from '$lib/api/auth'
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
+  import Card from '$lib/components/Card.svelte'
+  import CardTitle from '$lib/components/CardTitle.svelte'
   import Input from '$lib/components/Input.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiError, ApiValidationError } from '$lib/errors'
   import { user } from '$lib/stores/auth'
@@ -240,23 +243,16 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-3xl gap-8 px-4 py-8 md:px-8">
-  <header class="grid gap-1">
-    <h1 class="text-3xl leading-9.5 font-semibold">Profil</h1>
-    <p class="leading-6 text-admin-canvas-muted">
-      Přihlašovací e-mail a heslo účtu {$user?.full_name}.
-    </p>
-  </header>
+  <PageHeader title="Profil" description="Přihlašovací e-mail a heslo účtu {$user?.full_name}." />
 
-  <section
-    class="rounded-2xl border border-admin-surface-border bg-admin-surface p-6 shadow-sm md:p-8"
-  >
+  <Card element="section">
     <form
       class="grid gap-5"
       aria-labelledby="email-heading"
       novalidate
       onsubmit={handle_email_submit}
     >
-      <h2 id="email-heading" class="text-xl leading-7.5 font-semibold">Změna e-mailu</h2>
+      <CardTitle id="email-heading">Změna e-mailu</CardTitle>
 
       {#if email_error}
         <Alert title="E-mail se nepodařilo změnit" text={email_error} />
@@ -298,18 +294,16 @@
         </p>
       </div>
     </form>
-  </section>
+  </Card>
 
-  <section
-    class="rounded-2xl border border-admin-surface-border bg-admin-surface p-6 shadow-sm md:p-8"
-  >
+  <Card element="section">
     <form
       class="grid gap-5"
       aria-labelledby="password-heading"
       novalidate
       onsubmit={handle_password_submit}
     >
-      <h2 id="password-heading" class="text-xl leading-7.5 font-semibold">Změna hesla</h2>
+      <CardTitle id="password-heading">Změna hesla</CardTitle>
       <p class="leading-6 text-admin-canvas-muted">
         Po změně hesla zůstanete přihlášeni jen v tomto prohlížeči.
       </p>
@@ -376,5 +370,5 @@
         </p>
       </div>
     </form>
-  </section>
+  </Card>
 </div>

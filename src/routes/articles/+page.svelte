@@ -19,6 +19,8 @@
   import Alert from '$lib/components/Alert.svelte'
   import ArticleTable from '$lib/components/ArticleTable.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
+  import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { toast } from '$lib/toast.svelte'
@@ -129,25 +131,28 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
-  <header class="flex flex-wrap items-end justify-between gap-4">
-    <div class="grid gap-1">
-      <h1 class="text-3xl leading-9.5 font-semibold">Články</h1>
-      <p class="leading-6 text-admin-canvas-muted">Koncepty a publikované články webu Persefona.</p>
-    </div>
-    <a
-      href={resolve('/articles/new')}
-      class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-admin-btn bg-admin-btn px-4 py-2.5 leading-5 font-semibold text-admin-btn-fg shadow-xs transition-colors hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg"
-    >
-      <span aria-hidden="true"><RiAddLine class="size-5" /></span>
-      Nový článek
-    </a>
-  </header>
+  <PageHeader title="Články" description="Koncepty a publikované články webu Persefona.">
+    {#snippet actions()}
+      <a
+        href={resolve('/articles/new')}
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-admin-btn bg-admin-btn px-4 py-2.5 leading-5 font-semibold text-admin-btn-fg shadow-xs transition-colors hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg"
+      >
+        <span aria-hidden="true"><RiAddLine class="size-5" /></span>
+        Nový článek
+      </a>
+    {/snippet}
+  </PageHeader>
 
   {#if is_loading}
-    <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
-      <Spinner class="size-5" />
-      Načítání článků…
-    </p>
+    <div class="grid gap-8">
+      <p role="status" class="sr-only">Načítání článků…</p>
+      {#each [2, 4] as rows (rows)}
+        <div class="grid gap-3">
+          <Skeleton class="h-7 w-40" />
+          <Skeleton type="card" class={rows === 2 ? 'h-36' : 'h-64'} />
+        </div>
+      {/each}
+    </div>
   {:else if has_loading_failed}
     <Alert
       title="Chyba"

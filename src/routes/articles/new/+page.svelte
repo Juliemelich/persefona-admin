@@ -1,8 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
-  import { RiArrowLeftLine } from 'svelte-remixicon'
   import ArticleForm from '$lib/components/ArticleForm.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import { toast } from '$lib/toast.svelte'
   import type { AdminArticle } from '../../../types/article'
 
@@ -25,19 +25,11 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
-  <header class="grid gap-3">
-    <a
-      href={resolve('/articles')}
-      class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
-    >
-      <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
-      Zpět na články
-    </a>
-    <h1 class="text-3xl leading-9.5 font-semibold">Nový článek</h1>
-    <p class="leading-6 text-admin-canvas-muted">
-      Článek uložte jako koncept, nebo ho rovnou publikujte.
-    </p>
-  </header>
+  <PageHeader
+    title="Nový článek"
+    description="Článek uložte jako koncept, nebo ho rovnou publikujte."
+    back={{ href: '/articles', label: 'Zpět na články' }}
+  />
 
   <ArticleForm article={null} oncreated={open_created} ondeleted={open_list} />
 </div>
