@@ -38,6 +38,9 @@
   /* Brand accent stripe on the top edge of the header. Decorative only. */
   --color-admin-surface-accent: var(--color-brand-500);
 
+  /* Fill of a loading placeholder. Decorative only, the loading is announced as text. */
+  --color-admin-skeleton: var(--color-gray-200);
+
   /* Edge of an input. Has to hold the 3:1 of a control boundary: 3.87:1 on white. */
   --color-admin-control-border: var(--color-gray-500);
 
