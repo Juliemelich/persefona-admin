@@ -8,6 +8,7 @@ import {
   unpublish_article,
 } from '$lib/api/articles'
 import { ApiError } from '$lib/errors'
+import { toast } from '$lib/toast.svelte'
 import '../../app.css'
 import type { AdminArticle, ArticleStatus } from '../../types/article'
 import Page from './+page.svelte'
@@ -77,6 +78,12 @@ function mock_server(articles: Record<ArticleStatus, AdminArticle[]>) {
     return Promise.resolve()
   })
 }
+
+const toast_texts = () => toast.items.map(({ text }) => text)
+
+afterEach(() => {
+  toast.clear()
+})
 
 afterEach(() => {
   vi.mocked(get_all_articles).mockReset()
@@ -287,7 +294,7 @@ describe('article actions on the articles page', () => {
     await expect.element(screen.getByRole('table', { name: 'Koncepty (0)' })).toBeVisible()
     const published = screen.getByRole('table', { name: 'Publikované (2)' })
     await expect.element(published.getByRole('row', { name: /Rozepsaný text/ })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl publikován.')
+    await expect.poll(toast_texts).toContain('Článek byl publikován.')
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('1')
     expect(screen.getByRole('dialog').query()).toBeNull()
     expect(
@@ -345,7 +352,7 @@ describe('article actions on the articles page', () => {
     await dialog.getByRole('button', { name: 'Smazat' }).click()
 
     await expect.element(screen.getByRole('table', { name: 'Koncepty (0)' })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl smazán.')
+    await expect.poll(toast_texts).toContain('Článek byl smazán.')
     expect(delete_article).toHaveBeenCalledExactlyOnceWith('1')
     expect(screen.getByRole('table').getByText('Rozepsaný text').query()).toBeNull()
   })

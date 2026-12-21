@@ -5,6 +5,7 @@ import { goto } from '$app/navigation'
 import { post_article, publish_article, put_article, put_article_cover } from '$lib/api/articles'
 import type { UploadOptions } from '$lib/api/fetch'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { toast } from '$lib/toast.svelte'
 import type { AdminArticle } from '../../../types/article'
 import Page from './+page.svelte'
 
@@ -91,6 +92,12 @@ function hold_cover_upload() {
 function echo_created_article() {
   vi.mocked(post_article).mockImplementation(async (request) => ({ data: make_article(request) }))
 }
+
+const toast_texts = () => toast.items.map(({ text }) => text)
+
+afterEach(() => {
+  toast.clear()
+})
 
 afterEach(() => {
   vi.mocked(post_article).mockReset()
@@ -505,10 +512,8 @@ describe('publishing a new article', () => {
       ],
     ])
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('12')
-    expect(vi.mocked(goto).mock.calls[0]).toEqual([
-      '/articles/12',
-      { replaceState: true, state: { saved_message: 'Článek byl vytvořen a publikován.' } },
-    ])
+    expect(vi.mocked(goto).mock.calls[0]).toEqual(['/articles/12', { replaceState: true }])
+    expect(toast_texts()).toEqual(['Článek byl vytvořen a publikován.'])
   })
 
   it('does not publish when creating the article fails and keeps the values', async () => {

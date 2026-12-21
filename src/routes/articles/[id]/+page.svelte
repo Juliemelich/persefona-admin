@@ -1,7 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
-  import { page } from '$app/state'
   import { RiArrowLeftLine } from 'svelte-remixicon'
   import { get_article } from '$lib/api/articles'
   import Alert from '$lib/components/Alert.svelte'
@@ -81,7 +80,7 @@
     <Alert title="Chyba" text={loading_error} />
   {:else if article}
     {#key article.id}
-      <ArticleForm {article} saved_message={page.state.saved_message} ondeleted={open_list} />
+      <ArticleForm {article} ondeleted={open_list} />
     {/key}
   {/if}
 </div>

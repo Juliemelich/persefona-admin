@@ -12,6 +12,7 @@ import {
 } from '$lib/api/articles'
 import type { UploadOptions } from '$lib/api/fetch'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { toast } from '$lib/toast.svelte'
 import type { AdminArticle } from '../../../types/article'
 import Page from './+page.svelte'
 
@@ -89,6 +90,12 @@ function hold_cover_upload() {
   })
   return upload
 }
+
+const toast_texts = () => toast.items.map(({ text }) => text)
+
+afterEach(() => {
+  toast.clear()
+})
 
 afterEach(() => {
   vi.mocked(get_article).mockReset()
@@ -209,7 +216,7 @@ describe('edit article page', () => {
     await fields.title.fill('Nový název')
     await fields.save.click()
 
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Změny byly uloženy.')
+    await expect.poll(toast_texts).toContain('Změny byly uloženy.')
     expect(put_article).toHaveBeenCalledOnce()
     await expect.element(screen.getByText('puvodni-nazev')).toBeVisible()
     await expect.element(fields.title).toHaveValue('Nový název')
@@ -254,7 +261,7 @@ describe('article actions on the edit page', () => {
     await screen.getByRole('button', { name: 'Publikovat' }).click()
 
     await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl publikován.')
+    await expect.poll(toast_texts).toContain('Článek byl publikován.')
     await expect.element(screen.getByRole('button', { name: 'Stáhnout z webu' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Publikovat' }).query()).toBeNull()
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('7')
@@ -332,7 +339,7 @@ describe('article actions on the edit page', () => {
     await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
     await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl stažen z webu.')
+    await expect.poll(toast_texts).toContain('Článek byl stažen z webu.')
     await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeVisible()
     await expect.element(fields.title).toHaveValue('Neuložený název')
     expect(unpublish_article).toHaveBeenCalledExactlyOnceWith('7')
@@ -502,7 +509,7 @@ describe('cover image on the edit page', () => {
     await expect
       .element(screen.getByRole('img', { name: PREVIEW_NAME }))
       .toHaveAttribute('src', COVER_URL)
-    await expect.element(screen.getByText('Obrázek byl nahrán.')).toBeVisible()
+    await expect.poll(toast_texts).toContain('Obrázek byl nahrán.')
     expect(screen.getByRole('progressbar', { name: 'Průběh nahrávání obrázku' }).query()).toBeNull()
     expect(create_object_url).not.toHaveBeenCalled()
     for (const image of document.querySelectorAll('img')) {
@@ -569,7 +576,7 @@ describe('cover image on the edit page', () => {
     await remove.click()
     await dialog.getByRole('button', { name: 'Odstranit obrázek' }).click()
 
-    await expect.element(screen.getByText('Obrázek byl odstraněn.')).toBeVisible()
+    await expect.poll(toast_texts).toContain('Obrázek byl odstraněn.')
     expect(delete_article_cover).toHaveBeenCalledExactlyOnceWith('7')
     await expect.element(dialog).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: PREVIEW_NAME }).query()).toBeNull()

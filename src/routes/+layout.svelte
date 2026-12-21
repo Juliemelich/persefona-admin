@@ -10,6 +10,7 @@
   import Alert from '$lib/components/Alert.svelte'
   import Logo from '$lib/components/Logo.svelte'
   import Sidebar from '$lib/components/Sidebar.svelte'
+  import Toaster from '$lib/components/Toaster.svelte'
   import { ApiError } from '$lib/errors'
   import { is_authenticated, user } from '$lib/stores/auth'
   import { RiMenuLine } from 'svelte-remixicon'
@@ -145,3 +146,5 @@
     {@render children()}
   </main>
 {/if}
+
+<Toaster />

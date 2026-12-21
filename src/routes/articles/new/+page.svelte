@@ -3,19 +3,15 @@
   import { resolve } from '$app/paths'
   import { RiArrowLeftLine } from 'svelte-remixicon'
   import ArticleForm from '$lib/components/ArticleForm.svelte'
+  import { toast } from '$lib/toast.svelte'
   import type { AdminArticle } from '../../../types/article'
 
   // The new article opens for editing in place of this page, so going back does not create another.
   async function open_created(article: AdminArticle) {
-    await goto(resolve('/articles/[id]', { id: article.id }), {
-      replaceState: true,
-      state: {
-        saved_message:
-          article.status === 'published'
-            ? 'Článek byl vytvořen a publikován.'
-            : 'Koncept byl vytvořen.',
-      },
-    })
+    toast.success(
+      article.status === 'published' ? 'Článek byl vytvořen a publikován.' : 'Koncept byl vytvořen.'
+    )
+    await goto(resolve('/articles/[id]', { id: article.id }), { replaceState: true })
   }
 
   // Reachable once a draft created here failed to publish and the form edits it in place.

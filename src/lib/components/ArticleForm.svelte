@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { RiCheckLine } from 'svelte-remixicon'
   import {
     delete_article,
     delete_article_cover,
@@ -41,6 +40,7 @@
   import type { AdminArticle } from '../../types/article'
   import Alert from './Alert.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
+  import { toast } from '$lib/toast.svelte'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Button from './Button.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
@@ -51,13 +51,11 @@
 
   let {
     article,
-    saved_message = '',
     oncreated,
     ondeleted,
   }: {
     // Null for a new article. Read once; render the form inside a {#key} to switch articles.
     article: AdminArticle | null
-    saved_message?: string
     // Called with the created article, already published when it was published from this form.
     oncreated?: (article: AdminArticle) => void | Promise<void>
     ondeleted?: () => void | Promise<void>
@@ -93,14 +91,12 @@
 
   let pending_action = $state<'save' | ArticleAction | null>(null)
   let form_error = $state<{ title: string; text: string } | null>(null)
-  let success_message = $state(untrack(() => saved_message))
 
   // The cover is stored by its own requests, never by a save, so it has its own progress and
   // messages. Either kind of request blocks the other, so their responses cannot cross.
   let cover_action = $state<CoverAction | null>(null)
   let upload_progress = $state<UploadProgress | null>(null)
   let cover_error = $state<{ title: string; text: string } | null>(null)
-  let cover_message = $state('')
   let cover_input = $state<HTMLInputElement | null>(null)
   let upload_abort_controller: AbortController | null = null
   // A picked file that could not be stored, kept so it can be sent again without picking it anew.
@@ -141,7 +137,6 @@
 
   function handle_field_input(field: keyof ArticleFormData) {
     server_errors[field] = ''
-    success_message = ''
     has_unsaved_changes = true
   }
 
@@ -177,7 +172,6 @@
     }
 
     form_error = null
-    success_message = ''
     server_errors = { ...NO_ERRORS }
     return true
   }
@@ -230,7 +224,7 @@
     if (data && is_new && pending_cover_file === null) {
       await oncreated?.(data)
     } else if (data) {
-      success_message = is_new ? 'Koncept byl vytvořen.' : 'Změny byly uloženy.'
+      toast.success(is_new ? 'Koncept byl vytvořen.' : 'Změny byly uloženy.')
     }
     pending_action = null
   }
@@ -260,7 +254,7 @@
       if (initial_article === null && pending_cover_file === null) {
         await oncreated?.(data)
       } else {
-        success_message = `${ARTICLE_ACTION_DONE.publish}.`
+        toast.success(`${ARTICLE_ACTION_DONE.publish}.`)
       }
     } catch (error) {
       console.error(error)
@@ -292,7 +286,6 @@
     }
 
     form_error = null
-    success_message = ''
     pending_action = action
 
     try {
@@ -301,7 +294,7 @@
       } else {
         const { data } = await unpublish_article(current_article.id)
         current_article = data
-        success_message = `${ARTICLE_ACTION_DONE.unpublish}.`
+        toast.success(`${ARTICLE_ACTION_DONE.unpublish}.`)
       }
     } catch (error) {
       console.error(error)
@@ -342,8 +335,6 @@
       }
       return false
     }
-
-    success_message = ''
     server_errors = { ...NO_ERRORS }
     pending_action = 'save'
     const data = await save_form()
@@ -373,7 +364,6 @@
     }
 
     cover_error = null
-    cover_message = ''
     pending_cover_file = null
 
     const draft_created = current_article !== null || (await create_draft_for_cover())
@@ -399,7 +389,7 @@
         return
       }
       current_article = data
-      cover_message = COVER_ACTION_DONE.upload
+      toast.success(COVER_ACTION_DONE.upload)
       // An article created in this form opens for editing only now, as leaving earlier would cancel
       // the upload. Edits made meanwhile are not saved yet, so the form stays to keep them.
       if (initial_article === null && !has_unsaved_changes) {
@@ -437,13 +427,12 @@
     }
 
     cover_error = null
-    cover_message = ''
     cover_action = 'remove'
 
     try {
       const { data } = await delete_article_cover(current_article.id)
       current_article = data
-      cover_message = COVER_ACTION_DONE.remove
+      toast.success(COVER_ACTION_DONE.remove)
     } catch (error) {
       console.error(error)
       cover_error = {
@@ -616,11 +605,6 @@
         Nahrávání obrázku…
       {:else if cover_action === 'remove'}
         Odstraňování obrázku…
-      {:else if cover_message}
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {cover_message}
       {/if}
     </p>
 
@@ -688,11 +672,6 @@
         Ukládání…
       {:else if pending_action}
         {ARTICLE_ACTION_PROGRESS[pending_action]}
-      {:else if success_message}
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {success_message}
       {/if}
     </p>
 

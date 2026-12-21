@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import { RiAddLine, RiCheckLine } from 'svelte-remixicon'
+  import { RiAddLine } from 'svelte-remixicon'
   import {
     delete_article,
     get_all_articles,
@@ -21,6 +21,7 @@
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
+  import { toast } from '$lib/toast.svelte'
   import type { AdminArticle } from '../../types/article'
 
   const ACTION_REQUESTS: Record<ArticleAction, (id: string) => Promise<unknown>> = {
@@ -39,7 +40,6 @@
 
   let pending_action = $state<ArticleAction | null>(null)
   let action_error = $state<{ title: string; text: string } | null>(null)
-  let action_message = $state('')
 
   const confirmation = new Confirmation()
 
@@ -84,7 +84,6 @@
     }
 
     action_error = null
-    action_message = ''
     pending_action = action
 
     try {
@@ -100,7 +99,7 @@
     }
 
     if (await fetch_articles()) {
-      action_message = `${ARTICLE_ACTION_DONE[action]}.`
+      toast.success(`${ARTICLE_ACTION_DONE[action]}.`)
     } else {
       action_error = {
         title: 'Seznam není aktuální',
@@ -163,13 +162,6 @@
       <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
         <Spinner class="size-5" />
         {ARTICLE_ACTION_PROGRESS[pending_action]}
-      </p>
-    {:else if action_message}
-      <p role="status" class="flex items-center gap-2 leading-6 text-admin-canvas-muted">
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {action_message}
       </p>
     {/if}
 

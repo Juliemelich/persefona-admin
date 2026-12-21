@@ -5,6 +5,7 @@ import { goto } from '$app/navigation'
 import { patch_profile_email, patch_profile_password } from '$lib/api/auth'
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { user } from '$lib/stores/auth'
+import { toast } from '$lib/toast.svelte'
 import Page from './+page.svelte'
 
 vi.mock('$lib/api/auth', () => ({
@@ -46,6 +47,12 @@ async function render_page() {
 
 beforeEach(() => {
   user.set(staff)
+})
+
+const toast_texts = () => toast.items.map(({ text }) => text)
+
+afterEach(() => {
+  toast.clear()
 })
 
 afterEach(() => {
@@ -98,7 +105,7 @@ describe('changing the email', () => {
         current_password: CURRENT,
       })
     )
-    await expect.element(email.form.getByRole('status')).toHaveTextContent('E-mail byl změněn.')
+    await expect.poll(toast_texts).toContain('E-mail byl změněn.')
     expect(get(user)).toEqual({ ...staff, email: 'new@example.test' })
     await expect.element(email.email).toHaveValue('new@example.test')
     await expect.element(email.current).toHaveValue('')
@@ -216,7 +223,7 @@ describe('changing the email', () => {
       data: { ...staff, email: 'new@example.test' },
     })
     await email.submit.click()
-    await expect.element(email.form.getByRole('status')).toHaveTextContent('E-mail byl změněn.')
+    await expect.poll(toast_texts).toContain('E-mail byl změněn.')
     expect(patch_profile_email).toHaveBeenCalledTimes(2)
   })
 })
@@ -243,8 +250,8 @@ describe('changing the password', () => {
       })
     )
     await expect
-      .element(password.form.getByRole('status'))
-      .toHaveTextContent('Heslo bylo změněno. Ostatní přihlášení byla ukončena.')
+      .poll(toast_texts)
+      .toContain('Heslo bylo změněno. Ostatní přihlášení byla ukončena.')
     expect(get(user)).toEqual(staff)
     expect(goto).not.toHaveBeenCalled()
     await expect.element(password.current).toHaveValue('')

@@ -6,6 +6,7 @@
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiError, ApiValidationError } from '$lib/errors'
   import { user } from '$lib/stores/auth'
+  import { toast } from '$lib/toast.svelte'
   import { get } from 'svelte/store'
 
   // The API's limits: at least 12 Unicode code points, at most bcrypt's 72 bytes, never trimmed.
@@ -24,7 +25,6 @@
   let email_password_element = $state<HTMLInputElement | null>(null)
   let is_saving_email = $state(false)
   let email_error = $state('')
-  let email_success = $state('')
 
   let password_form = $state({ current_password: '', new_password: '', confirmation: '' })
   let password_errors = $state({ current_password: '', new_password: '', confirmation: '' })
@@ -33,7 +33,6 @@
   let password_confirmation_element = $state<HTMLInputElement | null>(null)
   let is_saving_password = $state(false)
   let password_error = $state('')
-  let password_success = $state('')
 
   function count_characters(value: string) {
     return [...value].length
@@ -88,7 +87,6 @@
     }
 
     email_error = ''
-    email_success = ''
     if (!validate_email_form()) {
       return
     }
@@ -103,7 +101,7 @@
       // The API's answer is the source of truth, including its normalized email.
       user.set(data)
       email_form = { email: data.email, current_password: '' }
-      email_success = 'E-mail byl změněn.'
+      toast.success('E-mail byl změněn.')
     } catch (error) {
       console.error(error)
       handle_email_error(error)
@@ -184,7 +182,6 @@
     }
 
     password_error = ''
-    password_success = ''
     if (!validate_password_form()) {
       return
     }
@@ -200,7 +197,7 @@
       // signed in; every other session has ended.
       user.set(data.staff)
       password_form = { current_password: '', new_password: '', confirmation: '' }
-      password_success = 'Heslo bylo změněno. Ostatní přihlášení byla ukončena.'
+      toast.success('Heslo bylo změněno. Ostatní přihlášení byla ukončena.')
     } catch (error) {
       console.error(error)
       handle_password_error(error)
@@ -297,7 +294,7 @@
           Uložit e-mail
         </Button>
         <p class="leading-6 text-admin-canvas-muted" role="status">
-          {is_saving_email ? 'Ukládání…' : email_success}
+          {is_saving_email ? 'Ukládání…' : ''}
         </p>
       </div>
     </form>
@@ -375,7 +372,7 @@
           Změnit heslo
         </Button>
         <p class="leading-6 text-admin-canvas-muted" role="status">
-          {is_saving_password ? 'Ukládání…' : password_success}
+          {is_saving_password ? 'Ukládání…' : ''}
         </p>
       </div>
     </form>
