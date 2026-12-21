@@ -52,9 +52,35 @@
     return true
   }
 
+  // The API's field messages, worded in English; an unknown one gets the field's general text.
+  const API_FIELD_MESSAGES: Record<string, string> = {
+    'Email is required.': 'Zadejte e-mail.',
+    'Password is required.': 'Zadejte heslo.',
+    'Password must not exceed 72 bytes.': 'Heslo může mít nejvýše 72 bajtů.',
+  }
+  const FIELD_FALLBACK_MESSAGES = {
+    email: 'Zkontrolujte e-mail.',
+    password: 'Zkontrolujte heslo.',
+  }
+
+  // Shows each refused field's reason next to it, in Czech. Returns whether any field was marked.
+  function show_field_errors(error: ApiValidationError) {
+    for (const { field, message } of error.errors) {
+      if (field === 'email' || field === 'password') {
+        field_errors[field] = API_FIELD_MESSAGES[message] ?? FIELD_FALLBACK_MESSAGES[field]
+      }
+    }
+    if (field_errors.email) {
+      email_element?.focus()
+    } else if (field_errors.password) {
+      password_element?.focus()
+    }
+    return Boolean(field_errors.email || field_errors.password)
+  }
+
   function get_login_error_message(error: unknown) {
     if (error instanceof ApiValidationError) {
-      return error.errors.at(0)?.message ?? error.message
+      return 'Zkontrolujte zadané údaje a zkuste to znovu.'
     }
 
     if (error instanceof ApiError && error.status === 401) {
@@ -86,7 +112,10 @@
       await post_login({ email: form_data.email.trim(), password: form_data.password })
     } catch (error) {
       console.error(error)
-      login_error = get_login_error_message(error)
+      // Errors the fields can carry are shown next to them; anything else above the form.
+      if (!(error instanceof ApiValidationError && show_field_errors(error))) {
+        login_error = get_login_error_message(error)
+      }
       is_logging_in = false
       return
     }

@@ -586,12 +586,12 @@ describe('cover image on the edit page', () => {
     await expect.element(screen.getByLabelText('Nahrát obrázek')).toBeEnabled()
   })
 
-  it('explains why the API rejected the image', async () => {
+  it('explains in Czech why the API rejected the image', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { screen } = await render_page()
     vi.mocked(put_article_cover).mockRejectedValue(
-      new ApiValidationError('Validation failed.', [
-        { field: 'file', message: 'Unsupported image type.' },
+      new ApiValidationError('Invalid request body.', [
+        { field: 'file', message: 'Image must be at most 8000×8000 pixels.' },
       ])
     )
 
@@ -600,8 +600,27 @@ describe('cover image on the edit page', () => {
     const alert = screen.getByRole('alert')
     await expect.element(alert).toHaveTextContent('Obrázek se nepodařilo nahrát')
     await expect.element(alert).toHaveTextContent('JPEG, PNG nebo WebP')
-    await expect.element(alert).toHaveTextContent('Unsupported image type.')
+    await expect.element(alert).toHaveTextContent('nejvýše 8000 × 8000 pixelů')
+    await expect.element(alert).not.toHaveTextContent('Image must')
     await expect.element(screen.getByLabelText('Nahrát obrázek')).toBeEnabled()
+  })
+
+  it('never shows an unknown English reason from the API', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { screen } = await render_page()
+    vi.mocked(put_article_cover).mockRejectedValue(
+      new ApiValidationError('Invalid request body.', [
+        { field: 'file', message: 'Unsupported image type.' },
+      ])
+    )
+
+    await screen.getByLabelText('Nahrát obrázek').upload(make_cover_file())
+
+    const alert = screen.getByRole('alert')
+    await expect
+      .element(alert)
+      .toHaveTextContent('Server obrázek odmítl. Použijte obrázek JPEG, PNG nebo WebP.')
+    await expect.element(alert).not.toHaveTextContent('Unsupported')
   })
 
   it('explains that a published article needs a saved alt text before upload', async () => {

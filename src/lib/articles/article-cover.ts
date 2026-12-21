@@ -27,13 +27,24 @@ export function get_cover_confirmation(title: string): ConfirmationRequest {
   }
 }
 
+// The API's reasons for refusing a cover file (`cover_handlers.go`). Those about the file type are
+// left out: the general message already names the accepted types.
+const API_COVER_MESSAGES: Record<string, string> = {
+  'File must not exceed 10 MiB.': 'Obrázek může mít nejvýše 10 MiB.',
+  'Image must be at most 8000×8000 pixels.': 'Obrázek může mít nejvýše 8000 × 8000 pixelů.',
+}
+
 export function get_cover_error_message(action: CoverAction, error: unknown) {
   if (action === 'upload' && error instanceof ApiValidationError) {
     if (error.errors.some(({ field }) => field === 'cover_image_alt')) {
       return 'Nejdřív uložte popis obrázku a potom nahrajte úvodní obrázek.'
     }
-    const reasons = error.errors.map(({ message }) => message).join(' ')
-    return `Server obrázek odmítl. Použijte obrázek JPEG, PNG nebo WebP. ${reasons}`.trim()
+    // The API words its reasons in English; only the known ones are shown, in Czech.
+    const reasons = error.errors.map(({ message }) => API_COVER_MESSAGES[message]).filter(Boolean)
+    return [
+      'Server obrázek odmítl. Použijte obrázek JPEG, PNG nebo WebP.',
+      ...new Set(reasons),
+    ].join(' ')
   }
   if (action === 'upload' && error instanceof ApiError && error.status === 413) {
     return 'Obrázek je příliš velký. Zmenšete ho a zkuste to znovu.'
