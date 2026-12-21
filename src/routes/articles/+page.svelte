@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import { RiAddLine, RiCheckLine } from 'svelte-remixicon'
+  import { RiAddLine } from 'svelte-remixicon'
   import {
     delete_article,
     get_all_articles,
@@ -18,7 +18,12 @@
   } from '$lib/articles/article-actions'
   import Alert from '$lib/components/Alert.svelte'
   import ArticleTable from '$lib/components/ArticleTable.svelte'
+  import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
+  import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
+  import { Confirmation } from '$lib/confirmation.svelte'
+  import { toast } from '$lib/toast.svelte'
   import type { AdminArticle } from '../../types/article'
 
   const ACTION_REQUESTS: Record<ArticleAction, (id: string) => Promise<unknown>> = {
@@ -37,7 +42,8 @@
 
   let pending_action = $state<ArticleAction | null>(null)
   let action_error = $state<{ title: string; text: string } | null>(null)
-  let action_message = $state('')
+
+  const confirmation = new Confirmation()
 
   // Resolves whether both lists were replaced. Both are shown only once every page of both has
   // arrived, never a partial one.
@@ -70,13 +76,16 @@
       return
     }
 
-    const confirmation = get_action_confirmation(action, article.title)
-    if (confirmation !== null && !window.confirm(confirmation)) {
+    const request = get_action_confirmation(action, article.title)
+    if (request !== null && !(await confirmation.ask(request))) {
+      return
+    }
+    // Another action may have started while the question was open.
+    if (pending_action !== null) {
       return
     }
 
     action_error = null
-    action_message = ''
     pending_action = action
 
     try {
@@ -92,7 +101,7 @@
     }
 
     if (await fetch_articles()) {
-      action_message = `${ARTICLE_ACTION_DONE[action]}.`
+      toast.success(`${ARTICLE_ACTION_DONE[action]}.`)
     } else {
       action_error = {
         title: 'Seznam není aktuální',
@@ -122,25 +131,28 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
-  <header class="flex flex-wrap items-end justify-between gap-4">
-    <div class="grid gap-1">
-      <h1 class="text-3xl leading-9.5 font-semibold">Články</h1>
-      <p class="leading-6 text-admin-canvas-muted">Koncepty a publikované články webu Persefona.</p>
-    </div>
-    <a
-      href={resolve('/articles/new')}
-      class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-admin-btn bg-admin-btn px-4 py-2.5 leading-5 font-semibold text-admin-btn-fg shadow-xs transition-colors hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg"
-    >
-      <span aria-hidden="true"><RiAddLine class="size-5" /></span>
-      Nový článek
-    </a>
-  </header>
+  <PageHeader title="Články" description="Koncepty a publikované články webu Persefona.">
+    {#snippet actions()}
+      <a
+        href={resolve('/articles/new')}
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-admin-btn bg-admin-btn px-4 py-2.5 leading-5 font-semibold text-admin-btn-fg shadow-xs transition-colors hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg"
+      >
+        <span aria-hidden="true"><RiAddLine class="size-5" /></span>
+        Nový článek
+      </a>
+    {/snippet}
+  </PageHeader>
 
   {#if is_loading}
-    <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
-      <Spinner class="size-5" />
-      Načítání článků…
-    </p>
+    <div class="grid gap-8">
+      <p role="status" class="sr-only">Načítání článků…</p>
+      {#each [2, 4] as rows (rows)}
+        <div class="grid gap-3">
+          <Skeleton class="h-7 w-40" />
+          <Skeleton type="card" class={rows === 2 ? 'h-36' : 'h-64'} />
+        </div>
+      {/each}
+    </div>
   {:else if has_loading_failed}
     <Alert
       title="Chyba"
@@ -155,13 +167,6 @@
       <p role="status" class="flex items-center gap-3 text-admin-canvas-muted">
         <Spinner class="size-5" />
         {ARTICLE_ACTION_PROGRESS[pending_action]}
-      </p>
-    {:else if action_message}
-      <p role="status" class="flex items-center gap-2 leading-6 text-admin-canvas-muted">
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {action_message}
       </p>
     {/if}
 
@@ -194,3 +199,5 @@
     </section>
   {/if}
 </div>
+
+<ConfirmDialog {confirmation} />

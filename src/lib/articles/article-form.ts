@@ -26,11 +26,26 @@ const MESSAGES = {
   cover_image_alt_required: 'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.',
 }
 
-// The API's field messages, as `prepareTranslation` words them.
+// The API's field messages (articles `service.go` and `cover.go`), worded in English. The admin never
+// shows them as they are: an unknown one gets its field's general text below.
 const API_MESSAGES: Record<string, string> = {
   'Title is required.': MESSAGES.title_required,
+  'Title is required for publishing.': MESSAGES.title_required,
   'Title must not exceed 300 characters.': MESSAGES.title_too_long,
+  'Perex is required for publishing.': MESSAGES.perex_required,
   'Perex must not exceed 2000 characters.': MESSAGES.perex_too_long,
+  'Content is required for publishing.': MESSAGES.content_required,
+  'Cover image alt text is required for publishing an article with a cover image.':
+    MESSAGES.cover_image_alt_required,
+  'Cover image alt text is required while a published article has a cover image.':
+    MESSAGES.cover_image_alt_required,
+}
+
+const API_FALLBACK_MESSAGES: ArticleFormErrors = {
+  title: 'Zkontrolujte název.',
+  perex: 'Zkontrolujte perex.',
+  content_html: 'Zkontrolujte obsah článku.',
+  cover_image_alt: 'Zkontrolujte popis obrázku.',
 }
 
 function count_characters(text: string) {
@@ -89,7 +104,8 @@ export function get_server_field_errors(error: ApiValidationError): ArticleFormE
   }
   for (const { field, message } of error.errors) {
     if (field in errors) {
-      errors[field as keyof ArticleFormErrors] = API_MESSAGES[message] ?? message
+      const key = field as keyof ArticleFormErrors
+      errors[key] = API_MESSAGES[message] ?? API_FALLBACK_MESSAGES[key]
     }
   }
   return errors

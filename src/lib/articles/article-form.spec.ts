@@ -131,19 +131,24 @@ describe('get_server_field_errors', () => {
     expect(get_server_field_errors(error)).toEqual(NO_ERRORS)
   })
 
-  it('puts an API error on the cover alt text onto that field', () => {
+  it('puts an API error on the cover alt text onto that field, in Czech', () => {
     const error = new ApiValidationError('Validation failed.', [
-      { field: 'cover_image_alt', message: 'Cover image alt is required.' },
+      {
+        field: 'cover_image_alt',
+        message: 'Cover image alt text is required for publishing an article with a cover image.',
+      },
     ])
 
-    expect(get_server_field_errors(error).cover_image_alt).toBe('Cover image alt is required.')
+    expect(get_server_field_errors(error).cover_image_alt).toBe(
+      'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'
+    )
   })
 
-  it('keeps an unknown API message as it is', () => {
+  it('gives an unknown API message its field’s general Czech text', () => {
     const error = new ApiValidationError('Validation failed.', [
       { field: 'perex', message: 'Something new.' },
     ])
 
-    expect(get_server_field_errors(error).perex).toBe('Something new.')
+    expect(get_server_field_errors(error).perex).toBe('Zkontrolujte perex.')
   })
 })

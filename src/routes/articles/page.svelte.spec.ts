@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-svelte'
 import {
   delete_article,
@@ -7,6 +8,7 @@ import {
   unpublish_article,
 } from '$lib/api/articles'
 import { ApiError } from '$lib/errors'
+import { toast } from '$lib/toast.svelte'
 import '../../app.css'
 import type { AdminArticle, ArticleStatus } from '../../types/article'
 import Page from './+page.svelte'
@@ -76,6 +78,12 @@ function mock_server(articles: Record<ArticleStatus, AdminArticle[]>) {
     return Promise.resolve()
   })
 }
+
+const toast_texts = () => toast.items.map(({ text }) => text)
+
+afterEach(() => {
+  toast.clear()
+})
 
 afterEach(() => {
   vi.mocked(get_all_articles).mockReset()
@@ -276,7 +284,6 @@ describe('article actions on the articles page', () => {
   })
 
   it('publishes a draft without asking and reloads both lists from the API', async () => {
-    const confirm = vi.spyOn(window, 'confirm')
     const screen = await render_with_articles()
 
     await screen
@@ -287,9 +294,9 @@ describe('article actions on the articles page', () => {
     await expect.element(screen.getByRole('table', { name: 'Koncepty (0)' })).toBeVisible()
     const published = screen.getByRole('table', { name: 'Publikované (2)' })
     await expect.element(published.getByRole('row', { name: /Rozepsaný text/ })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl publikován.')
+    await expect.poll(toast_texts).toContain('Článek byl publikován.')
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('1')
-    expect(confirm).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog').query()).toBeNull()
     expect(
       vi
         .mocked(get_all_articles)
@@ -299,7 +306,6 @@ describe('article actions on the articles page', () => {
   })
 
   it('takes a published article off the site only after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const screen = await render_with_articles()
     const unpublish = screen
       .getByRole('table', { name: /Publikované/ })
@@ -307,14 +313,18 @@ describe('article actions on the articles page', () => {
 
     await unpublish.click()
 
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toContain('„Hotový článek“')
+    const dialog = screen.getByRole('dialog', { name: 'Stáhnout článek z webu' })
+    await expect.element(dialog).toHaveTextContent('„Hotový článek“')
+    await expect.element(dialog.getByRole('button', { name: 'Zrušit' })).toHaveFocus()
+    await dialog.getByRole('button', { name: 'Zrušit' }).click()
+    await expect.element(dialog).not.toBeInTheDocument()
+
     expect(unpublish_article).not.toHaveBeenCalled()
     expect(get_all_articles).not.toHaveBeenCalled()
     await expect.element(screen.getByRole('table', { name: 'Publikované (1)' })).toBeVisible()
 
-    confirm.mockReturnValue(true)
     await unpublish.click()
+    await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
     await expect.element(screen.getByRole('table', { name: 'Publikované (0)' })).toBeVisible()
     const drafts = screen.getByRole('table', { name: 'Koncepty (2)' })
@@ -323,7 +333,6 @@ describe('article actions on the articles page', () => {
   })
 
   it('deletes an article only after confirmation and drops it from the reloaded list', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const screen = await render_with_articles()
     const delete_button = screen
       .getByRole('table', { name: /Koncepty/ })
@@ -331,18 +340,21 @@ describe('article actions on the articles page', () => {
 
     await delete_button.click()
 
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(confirm.mock.calls[0][0]).toContain('nepůjde obnovit')
+    const dialog = screen.getByRole('dialog', { name: 'Smazat článek' })
+    await expect.element(dialog).toHaveTextContent('nepůjde obnovit')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(dialog).not.toBeInTheDocument()
+
     expect(delete_article).not.toHaveBeenCalled()
     expect(get_all_articles).not.toHaveBeenCalled()
 
-    confirm.mockReturnValue(true)
     await delete_button.click()
+    await dialog.getByRole('button', { name: 'Smazat' }).click()
 
     await expect.element(screen.getByRole('table', { name: 'Koncepty (0)' })).toBeVisible()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Článek byl smazán.')
+    await expect.poll(toast_texts).toContain('Článek byl smazán.')
     expect(delete_article).toHaveBeenCalledExactlyOnceWith('1')
-    expect(screen.getByText('Rozepsaný text').query()).toBeNull()
+    expect(screen.getByRole('table').getByText('Rozepsaný text').query()).toBeNull()
   })
 
   it('keeps the lists and explains the failure when an action is rejected', async () => {

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { RiCheckLine } from 'svelte-remixicon'
   import {
     delete_article,
     delete_article_cover,
@@ -40,8 +39,12 @@
   import { ApiError, ApiValidationError } from '$lib/errors'
   import type { AdminArticle } from '../../types/article'
   import Alert from './Alert.svelte'
+  import { Confirmation } from '$lib/confirmation.svelte'
+  import { toast } from '$lib/toast.svelte'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Button from './Button.svelte'
+  import Card from './Card.svelte'
+  import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
   import RichTextEditor from './RichTextEditor.svelte'
   import Spinner from './Spinner.svelte'
@@ -49,13 +52,11 @@
 
   let {
     article,
-    saved_message = '',
     oncreated,
     ondeleted,
   }: {
     // Null for a new article. Read once; render the form inside a {#key} to switch articles.
     article: AdminArticle | null
-    saved_message?: string
     // Called with the created article, already published when it was published from this form.
     oncreated?: (article: AdminArticle) => void | Promise<void>
     ondeleted?: () => void | Promise<void>
@@ -91,19 +92,19 @@
 
   let pending_action = $state<'save' | ArticleAction | null>(null)
   let form_error = $state<{ title: string; text: string } | null>(null)
-  let success_message = $state(untrack(() => saved_message))
 
   // The cover is stored by its own requests, never by a save, so it has its own progress and
   // messages. Either kind of request blocks the other, so their responses cannot cross.
   let cover_action = $state<CoverAction | null>(null)
   let upload_progress = $state<UploadProgress | null>(null)
   let cover_error = $state<{ title: string; text: string } | null>(null)
-  let cover_message = $state('')
   let cover_input = $state<HTMLInputElement | null>(null)
   let upload_abort_controller: AbortController | null = null
   // A picked file that could not be stored, kept so it can be sent again without picking it anew.
   let pending_cover_file = $state<File | null>(null)
   let is_destroyed = false
+
+  const confirmation = new Confirmation()
 
   let is_busy = $derived(pending_action !== null || cover_action !== null)
   // Once every byte is sent the API still resizes the image, which can take a while.
@@ -137,7 +138,6 @@
 
   function handle_field_input(field: keyof ArticleFormData) {
     server_errors[field] = ''
-    success_message = ''
     has_unsaved_changes = true
   }
 
@@ -173,7 +173,6 @@
     }
 
     form_error = null
-    success_message = ''
     server_errors = { ...NO_ERRORS }
     return true
   }
@@ -226,7 +225,7 @@
     if (data && is_new && pending_cover_file === null) {
       await oncreated?.(data)
     } else if (data) {
-      success_message = is_new ? 'Koncept byl vytvořen.' : 'Změny byly uloženy.'
+      toast.success(is_new ? 'Koncept byl vytvořen.' : 'Změny byly uloženy.')
     }
     pending_action = null
   }
@@ -256,7 +255,7 @@
       if (initial_article === null && pending_cover_file === null) {
         await oncreated?.(data)
       } else {
-        success_message = `${ARTICLE_ACTION_DONE.publish}.`
+        toast.success(`${ARTICLE_ACTION_DONE.publish}.`)
       }
     } catch (error) {
       console.error(error)
@@ -278,13 +277,16 @@
       return
     }
 
-    const confirmation = get_action_confirmation(action, current_article.title)
-    if (confirmation !== null && !window.confirm(confirmation)) {
+    const request = get_action_confirmation(action, current_article.title)
+    if (request !== null && !(await confirmation.ask(request))) {
+      return
+    }
+    // The article may have been acted on while the question was open.
+    if (is_busy || current_article === null) {
       return
     }
 
     form_error = null
-    success_message = ''
     pending_action = action
 
     try {
@@ -293,7 +295,7 @@
       } else {
         const { data } = await unpublish_article(current_article.id)
         current_article = data
-        success_message = `${ARTICLE_ACTION_DONE.unpublish}.`
+        toast.success(`${ARTICLE_ACTION_DONE.unpublish}.`)
       }
     } catch (error) {
       console.error(error)
@@ -307,6 +309,8 @@
 
     // A deleted article has nothing left to act on, so the form stays disabled while it leaves.
     if (action === 'delete') {
+      // Shown on the page the form leaves for, as the form itself goes away.
+      toast.success(`${ARTICLE_ACTION_DONE.delete}.`)
       await ondeleted?.()
       return
     }
@@ -334,8 +338,6 @@
       }
       return false
     }
-
-    success_message = ''
     server_errors = { ...NO_ERRORS }
     pending_action = 'save'
     const data = await save_form()
@@ -365,7 +367,6 @@
     }
 
     cover_error = null
-    cover_message = ''
     pending_cover_file = null
 
     const draft_created = current_article !== null || (await create_draft_for_cover())
@@ -391,7 +392,7 @@
         return
       }
       current_article = data
-      cover_message = COVER_ACTION_DONE.upload
+      toast.success(COVER_ACTION_DONE.upload)
       // An article created in this form opens for editing only now, as leaving earlier would cancel
       // the upload. Edits made meanwhile are not saved yet, so the form stays to keep them.
       if (initial_article === null && !has_unsaved_changes) {
@@ -421,18 +422,20 @@
     if (is_busy || current_article === null) {
       return
     }
-    if (!window.confirm(get_cover_confirmation(current_article.title))) {
+    if (!(await confirmation.ask(get_cover_confirmation(current_article.title)))) {
+      return
+    }
+    if (is_busy || current_article === null) {
       return
     }
 
     cover_error = null
-    cover_message = ''
     cover_action = 'remove'
 
     try {
       const { data } = await delete_article_cover(current_article.id)
       current_article = data
-      cover_message = COVER_ACTION_DONE.remove
+      toast.success(COVER_ACTION_DONE.remove)
     } catch (error) {
       console.error(error)
       cover_error = {
@@ -452,19 +455,19 @@
 
 <form class="grid gap-6" novalidate onsubmit={handle_submit}>
   {#if current_article}
-    <dl
-      class="grid gap-x-6 gap-y-3 rounded-xl border border-admin-surface-border bg-admin-surface p-4 text-sm leading-5 sm:grid-cols-[auto_1fr]"
-    >
-      <dt class="font-medium">Stav</dt>
-      <dd><ArticleStatusBadge status={current_article.status} /></dd>
-      <dt class="font-medium">Slug</dt>
-      <dd class="grid gap-1">
-        <code class="font-mono text-xs break-all">{current_article.slug}</code>
-        <span class="text-admin-canvas-muted">
-          Slug vytváří API z názvu. Po prvním publikování se už nemění.
-        </span>
-      </dd>
-    </dl>
+    <Card>
+      <dl class="grid gap-x-6 gap-y-3 text-sm leading-5 sm:grid-cols-[auto_1fr]">
+        <dt class="font-medium">Stav</dt>
+        <dd><ArticleStatusBadge status={current_article.status} /></dd>
+        <dt class="font-medium">Slug</dt>
+        <dd class="grid gap-1">
+          <code class="font-mono text-xs break-all">{current_article.slug}</code>
+          <span class="text-admin-canvas-muted">
+            Slug vytváří API z názvu. Po prvním publikování se už nemění.
+          </span>
+        </dd>
+      </dl>
+    </Card>
 
     {#if current_article.status === 'published'}
       <p class="leading-6 text-admin-canvas-muted">
@@ -509,7 +512,7 @@
     onblur={() => (touched.content_html = true)}
   />
 
-  <fieldset class="grid gap-4 rounded-xl border border-admin-surface-border bg-admin-surface p-4">
+  <Card element="fieldset" class="grid gap-4">
     <legend class="px-1 font-semibold">Úvodní obrázek</legend>
 
     {#if current_article?.cover_image_url}
@@ -605,11 +608,6 @@
         Nahrávání obrázku…
       {:else if cover_action === 'remove'}
         Odstraňování obrázku…
-      {:else if cover_message}
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {cover_message}
       {/if}
     </p>
 
@@ -627,7 +625,7 @@
       oninput={() => handle_field_input('cover_image_alt')}
       onblur={() => (touched.cover_image_alt = true)}
     />
-  </fieldset>
+  </Card>
 
   <div class="flex flex-wrap items-center gap-4">
     <Button
@@ -677,11 +675,6 @@
         Ukládání…
       {:else if pending_action}
         {ARTICLE_ACTION_PROGRESS[pending_action]}
-      {:else if success_message}
-        <span class="text-admin-status-published-fg" aria-hidden="true">
-          <RiCheckLine class="size-5" />
-        </span>
-        {success_message}
       {/if}
     </p>
 
@@ -719,3 +712,5 @@
     </p>
   {/if}
 </form>
+
+<ConfirmDialog {confirmation} />

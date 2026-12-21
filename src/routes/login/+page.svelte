@@ -4,6 +4,7 @@
   import { get_session, post_login } from '$lib/api/auth'
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
+  import Card from '$lib/components/Card.svelte'
   import Input from '$lib/components/Input.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiError, ApiValidationError } from '$lib/errors'
@@ -51,9 +52,35 @@
     return true
   }
 
+  // The API's field messages, worded in English; an unknown one gets the field's general text.
+  const API_FIELD_MESSAGES: Record<string, string> = {
+    'Email is required.': 'Zadejte e-mail.',
+    'Password is required.': 'Zadejte heslo.',
+    'Password must not exceed 72 bytes.': 'Heslo může mít nejvýše 72 bajtů.',
+  }
+  const FIELD_FALLBACK_MESSAGES = {
+    email: 'Zkontrolujte e-mail.',
+    password: 'Zkontrolujte heslo.',
+  }
+
+  // Shows each refused field's reason next to it, in Czech. Returns whether any field was marked.
+  function show_field_errors(error: ApiValidationError) {
+    for (const { field, message } of error.errors) {
+      if (field === 'email' || field === 'password') {
+        field_errors[field] = API_FIELD_MESSAGES[message] ?? FIELD_FALLBACK_MESSAGES[field]
+      }
+    }
+    if (field_errors.email) {
+      email_element?.focus()
+    } else if (field_errors.password) {
+      password_element?.focus()
+    }
+    return Boolean(field_errors.email || field_errors.password)
+  }
+
   function get_login_error_message(error: unknown) {
     if (error instanceof ApiValidationError) {
-      return error.errors.at(0)?.message ?? error.message
+      return 'Zkontrolujte zadané údaje a zkuste to znovu.'
     }
 
     if (error instanceof ApiError && error.status === 401) {
@@ -85,7 +112,10 @@
       await post_login({ email: form_data.email.trim(), password: form_data.password })
     } catch (error) {
       console.error(error)
-      login_error = get_login_error_message(error)
+      // Errors the fields can carry are shown next to them; anything else above the form.
+      if (!(error instanceof ApiValidationError && show_field_errors(error))) {
+        login_error = get_login_error_message(error)
+      }
       is_logging_in = false
       return
     }
@@ -112,10 +142,7 @@
 </svelte:head>
 
 <div class="flex min-h-dvh items-center justify-center p-4 md:p-8">
-  <section
-    class="w-full max-w-md rounded-2xl border border-admin-surface-border bg-admin-surface p-6 shadow-sm md:p-8"
-    aria-labelledby="login-title"
-  >
+  <Card element="section" class="w-full max-w-md" aria-labelledby="login-title">
     <p class="text-sm leading-5 font-semibold tracking-wide text-admin-accent uppercase">
       Persefona
     </p>
@@ -166,5 +193,5 @@
         {is_logging_in ? 'Přihlašuji…' : ''}
       </p>
     </form>
-  </section>
+  </Card>
 </div>
