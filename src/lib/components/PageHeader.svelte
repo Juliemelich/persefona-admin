@@ -1,0 +1,45 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+  import { RiArrowLeftLine } from 'svelte-remixicon'
+
+  let {
+    title,
+    description,
+    back,
+    actions,
+  }: {
+    title: string
+    description?: string
+    // A link to the parent page, shown above the heading. The href is already resolved.
+    back?: { href: string; label: string }
+    // Page-wide actions, shown to the right of the heading, or under it on narrow screens.
+    actions?: Snippet
+  } = $props()
+</script>
+
+<header class="grid gap-3">
+  {#if back}
+    <a
+      href={back.href}
+      class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
+    >
+      <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
+      {back.label}
+    </a>
+  {/if}
+
+  <div class="flex flex-wrap items-start justify-between gap-5">
+    <div class="grid min-w-0 gap-1">
+      <h1 class="text-3xl leading-9.5 font-semibold wrap-break-word">{title}</h1>
+      {#if description}
+        <p class="leading-6 wrap-break-word text-admin-canvas-muted">{description}</p>
+      {/if}
+    </div>
+
+    {#if actions}
+      <div class="flex flex-wrap items-center gap-3">
+        {@render actions()}
+      </div>
+    {/if}
+  </div>
+</header>
