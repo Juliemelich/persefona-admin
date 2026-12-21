@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
-  import { RiArticleLine, RiLogoutBoxRLine, RiUser3Line } from 'svelte-remixicon'
+  import { RiArticleLine, RiCloseLine, RiLogoutBoxRLine, RiUser3Line } from 'svelte-remixicon'
   import { user } from '$lib/stores/auth'
   import Button from './Button.svelte'
   import Logo from './Logo.svelte'
@@ -8,31 +8,51 @@
 
   let {
     is_open,
+    is_inert,
     is_logging_out,
+    onclose,
     onlogout,
+    close_button = $bindable(null),
   }: {
     // Whether the sidebar is slid in on screens narrower than lg; from lg it is always shown.
     is_open: boolean
+    // True while it is closed off screen, so its links are out of the focus order.
+    is_inert: boolean
     is_logging_out: boolean
+    onclose: () => void
     onlogout: () => void
+    // The close button shown below lg, which takes the focus when the sidebar opens.
+    close_button?: HTMLButtonElement | null
   } = $props()
 </script>
 
 <aside
   id="admin-sidebar"
+  inert={is_inert}
   class={[
     'fixed inset-y-0 left-0 z-30 flex h-dvh w-72 flex-col border-t-4 border-r border-admin-surface-border border-t-admin-surface-accent bg-admin-surface transition-transform duration-200 lg:sticky lg:top-0 lg:w-auto lg:translate-x-0',
     is_open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
   ]}
   aria-label="Administrace Persefony"
 >
-  <a
-    href={resolve('/articles')}
-    class="mx-5 flex min-h-20 items-center rounded-md text-xl leading-7 font-semibold text-admin-canvas-fg hover:text-admin-accent"
-  >
-    <Logo />
-    <span class="sr-only">Administrace Persefony</span>
-  </a>
+  <div class="mx-5 flex min-h-20 items-center justify-between gap-3">
+    <a
+      href={resolve('/articles')}
+      class="flex items-center rounded-md text-xl leading-7 font-semibold text-admin-canvas-fg hover:text-admin-accent"
+    >
+      <Logo />
+      <span class="sr-only">Administrace Persefony</span>
+    </a>
+    <button
+      bind:this={close_button}
+      type="button"
+      class="-me-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-admin-canvas-fg hover:bg-admin-surface-hover lg:hidden"
+      aria-label="Zavřít navigaci"
+      onclick={onclose}
+    >
+      <RiCloseLine class="size-5" aria-hidden="true" />
+    </button>
+  </div>
 
   <nav class="flex-1 px-4 py-3" aria-label="Hlavní navigace">
     <ul class="grid gap-1">
