@@ -17,6 +17,13 @@
 
 @theme {
   /*
+   * Persefona's typefaces, self-hosted from @fontsource-variable as on the public site: Inter for
+   * the interface, Source Serif 4 only for the logo.
+   */
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Source Serif 4 Variable', Georgia, serif;
+
+  /*
    * ADMIN ROLE TOKENS, named after the surface they belong to and the role of
    * the colour on it, as on the public site. Contrast is WCAG 2.x, measured
    * from the oklch values in sRGB.

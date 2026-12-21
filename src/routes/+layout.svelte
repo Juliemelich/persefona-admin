@@ -1,4 +1,6 @@
 <script lang="ts">
+  import '@fontsource-variable/inter'
+  import '@fontsource-variable/source-serif-4/opsz.css'
   import '../app.css'
   import { goto, onNavigate } from '$app/navigation'
   import { resolve } from '$app/paths'
