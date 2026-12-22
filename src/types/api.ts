@@ -1,4 +1,5 @@
 import type { AdminArticle, ArticleStatus } from './article'
+import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { Staff } from './staff'
 
 type ApiResponse<T> = {
@@ -48,3 +49,34 @@ export type PutArticleResponse = ApiResponse<AdminArticle>
 export type PutArticleCoverResponse = ApiResponse<AdminArticle>
 
 export type DeleteArticleCoverResponse = ApiResponse<AdminArticle>
+
+export type GetCoursesRequest = { status?: CourseStatus; limit?: number; offset?: number }
+
+export type GetCoursesResponse = ApiResponse<AdminCourse[]>
+
+export type GetCourseResponse = ApiResponse<AdminCourse>
+
+// `CourseRequest` in persefona-api. The API generates the slug and places a new course at the end
+// of the list; the order changes only through `PutCourseOrderRequest`.
+export type CourseRequest = {
+  field: string
+  title: string
+  lead: string
+  hours: string
+  meta: string[]
+  detail_lead: string
+  for_whom: string[]
+  outcome: string[]
+  program: CourseProgramBlock[]
+  lektor: string
+}
+
+export type PostCourseResponse = ApiResponse<AdminCourse>
+
+export type PutCourseResponse = ApiResponse<AdminCourse>
+
+// `CourseOrderRequest` in persefona-api: every course that is not deleted, drafts included, each
+// exactly once, in the new order.
+export type PutCourseOrderRequest = { ids: string[] }
+
+export type PutCourseOrderResponse = ApiResponse<AdminCourse[]>

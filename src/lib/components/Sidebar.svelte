@@ -1,6 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
-  import { RiArticleLine, RiCloseLine, RiLogoutBoxRLine, RiUser3Line } from 'svelte-remixicon'
+  import {
+    RiArticleLine,
+    RiCloseLine,
+    RiGraduationCapLine,
+    RiLogoutBoxRLine,
+    RiUser3Line,
+  } from 'svelte-remixicon'
   import { user } from '$lib/stores/auth'
   import Button from './Button.svelte'
   import Logo from './Logo.svelte'
@@ -60,6 +66,12 @@
         <SidebarNavItem href="/articles">
           <RiArticleLine class="size-5 shrink-0" aria-hidden="true" />
           Články
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/courses">
+          <RiGraduationCapLine class="size-5 shrink-0" aria-hidden="true" />
+          Kurzy
         </SidebarNavItem>
       </li>
       <li>
