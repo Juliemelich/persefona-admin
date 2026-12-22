@@ -45,16 +45,17 @@
 <ol class="grid gap-2" aria-labelledby={labelled_by}>
   {#each items as item, index (item.id)}
     <li
-      class="flex items-center gap-3 rounded-lg border border-admin-surface-border bg-admin-surface px-3 py-2"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-admin-surface-border bg-admin-surface px-3 py-2"
     >
       <span class="w-6 shrink-0 text-end font-semibold text-admin-canvas-muted tabular-nums">
         {index + 1}.
       </span>
-      <div class="grid min-w-0 flex-1 gap-1">
-        <span class="leading-6 font-medium wrap-anywhere text-admin-canvas-fg">{item.title}</span>
+      <!-- Narrower than 10rem the title would break inside words, so the buttons wrap below it. -->
+      <div class="grid min-w-0 grow basis-40 grid-cols-1 gap-1">
+        <span class="leading-6 font-medium wrap-break-word text-admin-canvas-fg">{item.title}</span>
         {@render details?.(item)}
       </div>
-      <div class="flex shrink-0 gap-1">
+      <div class="ms-auto flex shrink-0 gap-1">
         <Button
           id="{id}-{item.id}-up"
           variant="ghost"
