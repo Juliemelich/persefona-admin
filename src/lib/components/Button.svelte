@@ -8,16 +8,20 @@
     children,
     class: class_name,
     type = 'button',
+    element = $bindable(null),
     ...props
   }: Omit<HTMLButtonAttributes, 'class' | 'size'> & {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-    size?: 'sm' | 'md' | 'icon'
+    // `icon` is compact for table rows; `icon-touch` keeps the 44 px target of a standalone control.
+    size?: 'sm' | 'md' | 'icon' | 'icon-touch'
     children: Snippet
     class?: string
+    element?: HTMLButtonElement | null
   } = $props()
 </script>
 
 <button
+  bind:this={element}
   {...props}
   {type}
   class={[
@@ -25,6 +29,7 @@
     size === 'sm' && 'min-h-10 px-4 py-2.5',
     size === 'md' && 'min-h-11 px-4 py-2.5',
     size === 'icon' && 'size-8 shrink-0',
+    size === 'icon-touch' && 'size-11 shrink-0 justify-center',
     variant === 'primary' &&
       'border-admin-btn bg-admin-btn text-admin-btn-fg shadow-xs hover:border-admin-btn-hover hover:bg-admin-btn-hover hover:text-admin-btn-hover-fg',
     variant === 'secondary' &&
