@@ -3,6 +3,7 @@
   import {
     RiArticleLine,
     RiCloseLine,
+    RiFilePdf2Line,
     RiGraduationCapLine,
     RiInformationLine,
     RiLogoutBoxRLine,
@@ -79,6 +80,12 @@
         <SidebarNavItem href="/about">
           <RiInformationLine class="size-5 shrink-0" aria-hidden="true" />
           Kdo jsme
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/annual-reports">
+          <RiFilePdf2Line class="size-5 shrink-0" aria-hidden="true" />
+          Výroční zprávy
         </SidebarNavItem>
       </li>
       <li>
