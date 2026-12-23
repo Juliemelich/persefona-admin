@@ -7,6 +7,9 @@ RUN npm ci
 
 ARG PUBLIC_API_BASE_URL
 ENV PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL
+# Optional: without it the "Zobrazit na webu" links are left out.
+ARG PUBLIC_WEB_BASE_URL
+ENV PUBLIC_WEB_BASE_URL=$PUBLIC_WEB_BASE_URL
 
 COPY . .
 RUN test -n "$PUBLIC_API_BASE_URL" && npm run build
