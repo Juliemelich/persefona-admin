@@ -465,7 +465,7 @@
           min={ABOUT_LIMITS.first_year}
           max={LAST_YEAR}
           step="1"
-          class="max-w-40"
+          class="max-w-md"
           hint="Na webu je nadpis „Data za rok …“."
           bind:value={form_data.stats_year}
           disabled={is_busy}
@@ -495,7 +495,7 @@
               label="Číslo"
               autocomplete="off"
               hint="Např. 2 859. Jen číslice, mezery a znaky , . % + –."
-              class="max-w-60"
+              class="max-w-md"
               max_length={ABOUT_LIMITS.stat_value}
               bind:value={stat.value}
               disabled={is_busy}
