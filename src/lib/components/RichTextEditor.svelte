@@ -13,6 +13,7 @@
     RiParagraph,
     RiTextWrap,
   } from 'svelte-remixicon'
+  import { create_about_editor } from '$lib/tiptap/about-editor'
   import { create_article_editor } from '$lib/tiptap/article-editor'
   import { is_allowed_link_href } from '$lib/tiptap/links'
   import Button from './Button.svelte'
@@ -22,6 +23,7 @@
   let {
     id,
     label,
+    profile = 'article',
     value = $bindable(),
     hint,
     error = '',
@@ -30,6 +32,9 @@
   }: {
     id: string
     label: string
+    // The HTML contract profile, read once when the editor mounts. `about` offers only bold, italic
+    // and links, which is all the "Kdo jsme" text may hold.
+    profile?: 'article' | 'about'
     // Read once when the editor mounts; afterwards the editor owns the content and writes it back.
     value: string
     hint?: string
@@ -161,7 +166,8 @@
   }
 
   onMount(() => {
-    const instance = create_article_editor({
+    const create_editor = profile === 'about' ? create_about_editor : create_article_editor
+    const instance = create_editor({
       element: element!,
       content: value,
       editorProps: { attributes: get_editor_attributes() },
@@ -211,7 +217,7 @@
       aria-controls={id}
       class="flex flex-wrap items-center gap-1 border-b border-admin-surface-border bg-admin-canvas p-1"
     >
-      {#if editor}
+      {#if editor && profile === 'article'}
         <RichTextEditorButton
           label="Odstavec"
           active={active.block === 'paragraph'}
@@ -235,7 +241,9 @@
         </RichTextEditorButton>
 
         <span class="mx-1 h-6 w-px bg-admin-surface-border" aria-hidden="true"></span>
+      {/if}
 
+      {#if editor}
         <RichTextEditorButton
           label="Tučně (Ctrl+B)"
           active={active.bold}
@@ -252,7 +260,9 @@
         </RichTextEditorButton>
 
         <span class="mx-1 h-6 w-px bg-admin-surface-border" aria-hidden="true"></span>
+      {/if}
 
+      {#if editor && profile === 'article'}
         <RichTextEditorButton
           label="Odrážkový seznam"
           active={active.bullet_list}
@@ -282,7 +292,9 @@
         </RichTextEditorButton>
 
         <span class="mx-1 h-6 w-px bg-admin-surface-border" aria-hidden="true"></span>
+      {/if}
 
+      {#if editor}
         <RichTextEditorButton
           label="Odkaz"
           active={active.link}

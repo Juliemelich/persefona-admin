@@ -18,7 +18,8 @@
   }: Omit<HTMLInputAttributes, 'id' | 'type'> & {
     id: string
     label: string
-    type?: 'text' | 'email' | 'password'
+    // With `number`, a bound value is a number, or null while the field is empty or not a number.
+    type?: 'text' | 'email' | 'password' | 'number'
     element?: HTMLInputElement | null
     hint?: string
     error?: string

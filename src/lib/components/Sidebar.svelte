@@ -4,6 +4,7 @@
     RiArticleLine,
     RiCloseLine,
     RiGraduationCapLine,
+    RiInformationLine,
     RiLogoutBoxRLine,
     RiUser3Line,
   } from 'svelte-remixicon'
@@ -72,6 +73,12 @@
         <SidebarNavItem href="/courses">
           <RiGraduationCapLine class="size-5 shrink-0" aria-hidden="true" />
           Kurzy
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/about">
+          <RiInformationLine class="size-5 shrink-0" aria-hidden="true" />
+          Kdo jsme
         </SidebarNavItem>
       </li>
       <li>
