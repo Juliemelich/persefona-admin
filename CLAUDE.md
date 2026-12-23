@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image) and the staff member's own profile. Further sections come as separate approved tasks; their plan will live in `persefona-api/docs/_navrh/SECTIONS.md`, created in the section analysis task. English translations stay out of scope until decided.
+SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. English translations stay out of scope until decided.
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
