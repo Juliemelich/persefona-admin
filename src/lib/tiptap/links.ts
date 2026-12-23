@@ -1,4 +1,4 @@
-// The schemes the API keeps on `a[href]` (persefona-api `internal/articles/content.go`). Relative
+// The schemes the API keeps on `a[href]` (persefona-api `internal/richtext`, every profile). Relative
 // URLs are not allowed there either.
 export const ALLOWED_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:']
 

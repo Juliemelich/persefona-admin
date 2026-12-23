@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image) and the staff member's own profile. Further sections come as separate approved tasks; their plan will live in `persefona-api/docs/_navrh/SECTIONS.md`, created in the section analysis task. English translations stay out of scope until decided.
+SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. English translations stay out of scope until decided.
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -25,11 +25,19 @@ Use admin 5174, API `PUBLIC_API_BASE_URL=http://localhost:3001`, PostgreSQL 5434
 
 Copy the complete color-token names/values from the `@theme` block of `persefona-webapp/src/app.css`; preserve names and define admin surface roles on top. Follow the public site's contrast rules: brand orange is a surface/accent, not text on light backgrounds. Keep the interface simple, clear, and minimalist. WCAG 2.2 AA applies, including keyboard navigation, visible focus, labels, and error states. Verify every UI change at the widths and with the edge-case content listed in the "Responzivita" section of `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
-## Article content contract
+## HTML content contract
 
-The API `content_html` allowlist is exactly `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No other elements or attributes are allowed.
+The API sanitizes formatted text in `internal/richtext` with one allowlist per profile. Each profile and its TipTap editor configuration are one binding contract: do not enable formatting the API will remove, and do not broaden the API without updating the editor and both repositories' tests and documentation together.
 
-The article editor (`src/lib/tiptap/article-editor.ts`) must match this API allowlist exactly; `src/lib/tiptap/article-editor.svelte.spec.ts` enforces it. The editor configuration and API sanitizer are one binding contract: do not enable formatting the API will remove, and do not broaden the API without updating the editor and both repositories' tests and documentation together.
+### Article profile
+
+The API `content_html` allowlist (`richtext.SanitizeArticleHTML`) is exactly `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No other elements or attributes are allowed.
+
+The article editor (`src/lib/tiptap/article-editor.ts`) must match this API allowlist exactly; `src/lib/tiptap/article-editor.svelte.spec.ts` enforces it.
+
+### "Kdo jsme" profile
+
+The API `text_html` allowlist of the "Kdo jsme" page (`richtext.SanitizeAboutHTML`) is a strict subset of the article profile: exactly `p`, `br`, `strong`, `em`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings, lists or quotes (the website sets the text in two columns) and no relative links: the link to the annual reports is a fixed sentence in the website code, not part of the text. The page editor (`src/lib/tiptap/about-editor.ts`, used through `RichTextEditor` with `profile="about"`) offers only Bold, Italic and Link; `src/lib/tiptap/about-editor.svelte.spec.ts` pins it to this subset. Both editor specs share the contract check in `src/lib/tiptap/contract-report.ts`.
 
 ## Commands and Git
 

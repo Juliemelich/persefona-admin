@@ -1,3 +1,4 @@
+import type { AboutPageStat, AdminAboutPage } from './about-page'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { Staff } from './staff'
@@ -80,3 +81,20 @@ export type PutCourseResponse = ApiResponse<AdminCourse>
 export type PutCourseOrderRequest = { ids: string[] }
 
 export type PutCourseOrderResponse = ApiResponse<AdminCourse[]>
+
+export type GetAboutPageResponse = ApiResponse<AdminAboutPage>
+
+// `AboutPageRequest` in persefona-api. A missing field is kept. `null` clears only `stats_year`, and
+// only while there are no figures; `stats` is always sent whole and replaces the stored list.
+export type PatchAboutPageRequest = {
+  text_html?: string
+  stats_year?: number | null
+  stats?: AboutPageStat[]
+  photo_alt?: string
+}
+
+export type PatchAboutPageResponse = ApiResponse<AdminAboutPage>
+
+export type PutAboutPagePhotoResponse = ApiResponse<AdminAboutPage>
+
+export type DeleteAboutPagePhotoResponse = ApiResponse<AdminAboutPage>

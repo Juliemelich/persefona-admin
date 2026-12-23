@@ -74,6 +74,11 @@
   /* Edge of an invalid input and of an error alert. 4.83:1 on white. */
   --color-admin-error-border: var(--color-error-600);
 
+  /* Warning alert: something to check, not an error. Body text stays ink-900, 15.87:1 on brand-50;
+     the brand-700 edge and icon 5.28:1 on brand-50, 5.66:1 on white. */
+  --color-admin-warning-surface: var(--color-brand-50);
+  --color-admin-warning-border: var(--color-brand-700);
+
   /* Article status badges. Each also carries an icon and a label, never colour alone. */
   /* Draft: neutral. gray-700 on gray-100 8.17:1; the gray-500 edge 3.51:1 on gray-100. */
   --color-admin-status-draft: var(--color-gray-100);

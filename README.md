@@ -31,8 +31,16 @@ Set `PUBLIC_API_BASE_URL` as a Docker build argument in the admin service. On Ra
 The URL is public and built into the SPA; changing it requires a rebuild, not just changing
 nginx's runtime environment. Do not pass credentials or API keys to this build.
 
+Set `PUBLIC_WEB_BASE_URL` the same way: the origin of the public website without a trailing slash,
+used for the „Zobrazit na webu“ links (locally `http://localhost:5175`). It is optional; without
+it the links are left out. The production address is still to be confirmed by the client
+(`persefona-api/docs/_navrh/03-otevrene-otazky.md`, before production, question 4).
+
 ```sh
-docker build --build-arg PUBLIC_API_BASE_URL=http://localhost:3001 -t persefona-admin:local .
+docker build \
+  --build-arg PUBLIC_API_BASE_URL=http://localhost:3001 \
+  --build-arg PUBLIC_WEB_BASE_URL=http://localhost:5175 \
+  -t persefona-admin:local .
 docker run --rm -p 127.0.0.1:8080:80 persefona-admin:local
 ```
 
