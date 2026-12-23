@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. English translations stay out of scope until decided.
+SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. English translations stay out of scope until decided.
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -16,6 +16,10 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 - Every mutating request sends `X-Requested-With`; do not build form CSRF tokens.
 - Keep login page accessible without a session; redirect unauthenticated protected routes to `/login`; after successful login show the admin shell.
 - Production origins: `admin.persefona.cz` and `api.persefona.cz`.
+
+## Annual reports
+
+A report is created with its year only (1990 to the current year) and gets its PDF on its edit page; „Publikovat“ stays disabled until there is a file. The PDF is uploaded as soon as it is picked, through `UploadArea` and `api_upload`; the checklist next to it (no personal data of clients, nothing internal in the file properties) stays, since the API does not strip PDF metadata. „Otevřít PDF“ always uses the staff route `GET /v1/admin/annual-reports/{id}/file` (works for drafts, needs the session cookie), never the public `file_url`, which answers only for published reports; `open_file_in_new_tab` checks the session first so an expired access token is refreshed before the new tab loads. The English API messages for the year and the file are translated in `src/lib/annual-reports/annual-report-form.ts`; a new or reworded message needs its translation there and in the list its spec checks.
 
 ## Local ports
 

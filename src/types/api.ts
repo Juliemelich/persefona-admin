@@ -1,4 +1,5 @@
 import type { AboutPageStat, AdminAboutPage } from './about-page'
+import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { Staff } from './staff'
@@ -98,3 +99,19 @@ export type PatchAboutPageResponse = ApiResponse<AdminAboutPage>
 export type PutAboutPagePhotoResponse = ApiResponse<AdminAboutPage>
 
 export type DeleteAboutPagePhotoResponse = ApiResponse<AdminAboutPage>
+
+export type GetAnnualReportsResponse = ApiResponse<AdminAnnualReport[]>
+
+export type GetAnnualReportResponse = ApiResponse<AdminAnnualReport>
+
+// `AnnualReportRequest` in persefona-api, for creating a draft and for changing its year. The year
+// runs from 1990 to the current year and is unique among reports that are not deleted.
+export type AnnualReportRequest = { year: number }
+
+export type PostAnnualReportResponse = ApiResponse<AdminAnnualReport>
+
+export type PatchAnnualReportResponse = ApiResponse<AdminAnnualReport>
+
+export type PutAnnualReportFileResponse = ApiResponse<AdminAnnualReport>
+
+export type AnnualReportTransitionResponse = ApiResponse<AdminAnnualReport>

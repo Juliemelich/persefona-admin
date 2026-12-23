@@ -437,7 +437,8 @@
 
         <p class="leading-6 text-admin-canvas-muted">
           Pod text web sám doplní větu „Co jsme za jednotlivé roky udělali, najdete ve výročních
-          zprávách.“ s odkazem. Do textu ji nepište.
+          zprávách.“ s odkazem na zprávy níž na stránce, pokud je publikovaná aspoň jedna. Do textu
+          ji nepište.
         </p>
 
         {#key editor_key}
