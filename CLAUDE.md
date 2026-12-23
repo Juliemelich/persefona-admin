@@ -37,7 +37,7 @@ The article editor (`src/lib/tiptap/article-editor.ts`) must match this API allo
 
 ### "Kdo jsme" profile
 
-The API `text_html` allowlist of the "Kdo jsme" page (`richtext.SanitizeAboutHTML`) is a strict subset of the article profile: exactly `p`, `br`, `strong`, `em`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings, lists or quotes (the website sets the text in two columns) and no relative links: the link to the annual reports is a fixed sentence in the website code, not part of the text. The page editor offers only Bold, Italic and Link, and a spec test must pin it to this subset, as for articles.
+The API `text_html` allowlist of the "Kdo jsme" page (`richtext.SanitizeAboutHTML`) is a strict subset of the article profile: exactly `p`, `br`, `strong`, `em`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings, lists or quotes (the website sets the text in two columns) and no relative links: the link to the annual reports is a fixed sentence in the website code, not part of the text. The page editor (`src/lib/tiptap/about-editor.ts`, used through `RichTextEditor` with `profile="about"`) offers only Bold, Italic and Link; `src/lib/tiptap/about-editor.svelte.spec.ts` pins it to this subset. Both editor specs share the contract check in `src/lib/tiptap/contract-report.ts`.
 
 ## Commands and Git
 
