@@ -473,7 +473,7 @@
             </span>
             <Button
               id="support-year-remove-{item.id}"
-              variant="ghost"
+              variant="secondary"
               size="sm"
               disabled={is_busy}
               class="w-fit disabled:cursor-not-allowed disabled:opacity-50"
