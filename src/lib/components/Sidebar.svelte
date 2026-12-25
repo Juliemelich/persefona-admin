@@ -2,8 +2,11 @@
   import { resolve } from '$app/paths'
   import {
     RiArticleLine,
+    RiBuilding2Line,
+    RiCalendar2Line,
     RiCloseLine,
     RiFilePdf2Line,
+    RiFolder3Line,
     RiGraduationCapLine,
     RiInformationLine,
     RiLogoutBoxRLine,
@@ -62,7 +65,7 @@
     </button>
   </div>
 
-  <nav class="flex-1 px-4 py-3" aria-label="Hlavní navigace">
+  <nav class="min-h-0 flex-1 overflow-y-auto px-4 py-3" aria-label="Hlavní navigace">
     <ul class="grid gap-1">
       <li>
         <SidebarNavItem href="/articles">
@@ -88,7 +91,39 @@
           Výroční zprávy
         </SidebarNavItem>
       </li>
-      <li>
+      <!--
+        A labelled group of three related screens. The heading is plain text, not a link: there is
+        no page for the whole section.
+      -->
+      <li class="mt-3 grid gap-1">
+        <p
+          id="sidebar-support-heading"
+          class="px-3 pb-1 text-sm leading-5 font-semibold text-admin-canvas-muted"
+        >
+          Podporují nás
+        </p>
+        <ul class="grid gap-1" aria-labelledby="sidebar-support-heading">
+          <li>
+            <SidebarNavItem href="/support-years">
+              <RiCalendar2Line class="size-5 shrink-0" aria-hidden="true" />
+              Roky podpory
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/projects">
+              <RiFolder3Line class="size-5 shrink-0" aria-hidden="true" />
+              Projekty
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/funders">
+              <RiBuilding2Line class="size-5 shrink-0" aria-hidden="true" />
+              Poskytovatelé
+            </SidebarNavItem>
+          </li>
+        </ul>
+      </li>
+      <li class="mt-3">
         <SidebarNavItem href="/profile">
           <RiUser3Line class="size-5 shrink-0" aria-hidden="true" />
           Profil

@@ -89,6 +89,12 @@
   --color-admin-status-published-fg: var(--color-success-700);
   --color-admin-status-published-border: var(--color-success-700);
 
+  /* Logo preview grounds. A transparent logo is shown on both, so white or pale parts that would
+     vanish on the website's light card show up on the grey one. Decorative grounds: the logo is
+     the content, so no text contrast applies. */
+  --color-admin-preview-light: var(--color-white);
+  --color-admin-preview-dark: var(--color-gray-400);
+
   /*
    * ---------------------------------------------------------------------------
    * Copied verbatim from persefona-webapp/src/app.css (`@theme` colour tokens).

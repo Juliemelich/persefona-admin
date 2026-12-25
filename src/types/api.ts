@@ -3,6 +3,7 @@ import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { Staff } from './staff'
+import type { AdminFunder, AdminProject, AdminSupportYear } from './support'
 
 type ApiResponse<T> = {
   data: T
@@ -115,3 +116,35 @@ export type PatchAnnualReportResponse = ApiResponse<AdminAnnualReport>
 export type PutAnnualReportFileResponse = ApiResponse<AdminAnnualReport>
 
 export type AnnualReportTransitionResponse = ApiResponse<AdminAnnualReport>
+
+export type GetFundersResponse = ApiResponse<AdminFunder[]>
+
+export type FunderResponse = ApiResponse<AdminFunder>
+
+// `FunderRequest` in persefona-api. A missing field is kept; `logo_alt: null` clears the text.
+// The name is unique among funders, case ignored. The logo has its own endpoints.
+export type FunderRequest = { name?: string; logo_alt?: string | null }
+
+export type GetProjectsResponse = ApiResponse<AdminProject[]>
+
+export type ProjectResponse = ApiResponse<AdminProject>
+
+// `ProjectRequest` in persefona-api. A missing field is kept; `null` clears `ends_on` (no known
+// end) or `funder_id` (no funder). This app always sends every field.
+export type ProjectRequest = {
+  title?: string
+  perex?: string
+  starts_on?: string
+  ends_on?: string | null
+  funder_id?: string | null
+}
+
+export type GetSupportYearsResponse = ApiResponse<AdminSupportYear[]>
+
+export type SupportYearResponse = ApiResponse<AdminSupportYear>
+
+// `SupportYearRequest` in persefona-api: the year (2005 to next year, unique) and its intro.
+export type SupportYearRequest = { year?: number; intro?: string }
+
+// `SupportYearProjectsRequest`: the whole list of the year in the website's order, each id once.
+export type PutSupportYearProjectsRequest = { project_ids: string[] }

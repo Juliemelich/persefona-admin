@@ -19,7 +19,8 @@
     id: string
     label: string
     // With `number`, a bound value is a number, or null while the field is empty or not a number.
-    type?: 'text' | 'email' | 'password' | 'number'
+    // With `date`, it is `YYYY-MM-DD`, or '' while the field is empty or incomplete.
+    type?: 'text' | 'email' | 'password' | 'number' | 'date'
     element?: HTMLInputElement | null
     hint?: string
     error?: string
