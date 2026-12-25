@@ -4,6 +4,7 @@
   import '../app.css'
   import { goto, onNavigate } from '$app/navigation'
   import { resolve } from '$app/paths'
+  import { page } from '$app/state'
   import { onMount, tick } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { post_logout } from '$lib/api/auth'
@@ -27,6 +28,10 @@
   // open, it is the only part of the page that can be reached.
   let is_sidebar_inert = $derived(!is_wide.current && !is_sidebar_open)
   let is_page_inert = $derived(!is_wide.current && is_sidebar_open)
+  // Signed out, only the login page is shown. A protected page would otherwise be mounted again
+  // outside the shell when the session ends (logout or a failed refresh) before the navigation to
+  // /login, and its load requests would hit the API without a session.
+  let is_login_page = $derived(page.url.pathname === resolve('/login'))
 
   async function open_sidebar() {
     is_sidebar_open = true
@@ -141,7 +146,7 @@
       {@render children()}
     </main>
   </div>
-{:else}
+{:else if is_login_page}
   <main id="main-content" tabindex="-1" class="focus:outline-none">
     {@render children()}
   </main>
