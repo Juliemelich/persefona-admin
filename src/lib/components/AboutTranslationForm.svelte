@@ -284,7 +284,7 @@
 
   <Card element="section" class="grid gap-5" aria-labelledby="about-en-text-heading">
     <CardTitle id="about-en-text-heading">Text o organizaci</CardTitle>
-    <div class="grid gap-5 xl:grid-cols-2">
+    <div class="grid items-start gap-5 xl:grid-cols-2">
       <SourceText name="Text o organizaci" html={page.text_html} />
       <div class="min-w-0">
         {#key editor_key}
@@ -307,14 +307,14 @@
   <Card element="section" class="grid gap-5" aria-labelledby="about-en-stats-heading">
     <CardTitle id="about-en-stats-heading">Čísla</CardTitle>
     <p class="leading-6 text-admin-canvas-muted">
-      Překládají se jen popisky. Čísla a rok web převezme z češtiny a zapíše je anglicky (2 859 jako
-      2,859). Údaj bez překladu se na anglické stránce neukáže.
+      Překládají se jen popisky. Čísla a rok web převezme z češtiny a zapíše je anglicky (2&nbsp;859
+      jako 2,859). Údaj bez překladu se na anglické stránce neukáže.
     </p>
 
     {#each form_data.stats_labels as item, index (item.source_label)}
       {@const field = `stats_labels[${index}].label`}
       <div
-        class="grid gap-3 border-t border-admin-surface-border pt-5 first-of-type:border-t-0 xl:grid-cols-2 xl:gap-5"
+        class="grid items-start gap-3 border-t border-admin-surface-border pt-5 first-of-type:border-t-0 xl:grid-cols-2 xl:gap-5"
       >
         <SourceText
           name="Popisek údaje {index + 1}"
@@ -364,7 +364,7 @@
       Fotka je společná. Bez anglického popisu se na anglické stránce neukáže a po nahrání nové
       fotky je potřeba popis napsat znovu.
     </p>
-    <div class="grid gap-3 xl:grid-cols-2 xl:gap-5">
+    <div class="grid items-start gap-3 xl:grid-cols-2 xl:gap-5">
       <SourceText name="Popis fotky" text={page.photo_alt} />
       <Input
         id="about-en-photo-alt"
