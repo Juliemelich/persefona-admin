@@ -1,4 +1,4 @@
-import type { AboutPageStat, AdminAboutPage } from './about-page'
+import type { AboutPageStat, AboutPageStatLabel, AdminAboutPage } from './about-page'
 import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
@@ -100,6 +100,17 @@ export type PatchAboutPageResponse = ApiResponse<AdminAboutPage>
 export type PutAboutPagePhotoResponse = ApiResponse<AdminAboutPage>
 
 export type DeleteAboutPagePhotoResponse = ApiResponse<AdminAboutPage>
+
+// `AboutPageTranslationRequest` in persefona-api: always the whole translation. A figure with an
+// empty `label` is stored as not translated.
+export type PutAboutPageTranslationRequest = {
+  text_html: string
+  stats_labels: AboutPageStatLabel[]
+  photo_alt: string
+}
+
+// Every change of a translation returns the whole page.
+export type AboutPageTranslationResponse = ApiResponse<AdminAboutPage>
 
 export type GetAnnualReportsResponse = ApiResponse<AdminAnnualReport[]>
 

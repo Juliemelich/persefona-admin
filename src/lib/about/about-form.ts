@@ -133,13 +133,17 @@ export const MESSAGES = {
     `Čísel může být nejvýše ${limit}. Další přidat nejde, některé odeberte.`,
 }
 
-// Compares two labels like the API: letter case and runs of spaces do not make them different.
-function is_same_text(a: string, b: string) {
-  const normalise = (text: string) => text.trim().split(/\s+/).join(' ').toLowerCase()
-  return normalise(a) === normalise(b)
+// Two labels are the same for the API when these are equal: letter case and runs of spaces do not make
+// them different.
+export function normalize_label(label: string) {
+  return label.trim().split(/\s+/).join(' ').toLowerCase()
 }
 
-function get_visible_text(html: string) {
+function is_same_text(a: string, b: string) {
+  return normalize_label(a) === normalize_label(b)
+}
+
+export function get_visible_text(html: string) {
   const template = document.createElement('template')
   template.innerHTML = html
   return (template.content.textContent ?? '').trim()
@@ -233,7 +237,7 @@ const API_FALLBACK_MESSAGES: Record<string, string> = {
 }
 
 // `stats[2].label` belongs to `stats`.
-function get_base_field(field: string) {
+export function get_base_field(field: string) {
   return field.replace(/\[.*$/, '')
 }
 

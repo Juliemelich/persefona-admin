@@ -36,12 +36,14 @@
     type PhotoAction,
     type PhotoWarning,
   } from '$lib/about/about-photo'
+  import AboutTranslationForm from '$lib/components/AboutTranslationForm.svelte'
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
   import Card from '$lib/components/Card.svelte'
   import CardTitle from '$lib/components/CardTitle.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LanguageTabs from '$lib/components/LanguageTabs.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import RepeatableGroup from '$lib/components/RepeatableGroup.svelte'
   import RichTextEditor from '$lib/components/RichTextEditor.svelte'
@@ -56,10 +58,10 @@
   import type { AdminAboutPage } from '../../types/about-page'
 
   const LAST_YEAR = get_last_year()
-  // The public page, when the website's origin is configured; the link is left out otherwise.
-  const WEB_URL = env.PUBLIC_WEB_BASE_URL
-    ? `${env.PUBLIC_WEB_BASE_URL.replace(/\/+$/, '')}/kdo-jsme`
-    : null
+  // The public pages, when the website's origin is configured; the links are left out otherwise.
+  const WEB_ORIGIN = env.PUBLIC_WEB_BASE_URL?.replace(/\/+$/, '')
+  const WEB_URL = WEB_ORIGIN ? `${WEB_ORIGIN}/kdo-jsme` : null
+  const ENGLISH_WEB_URL = WEB_ORIGIN ? `${WEB_ORIGIN}/en/about-us` : null
 
   // The stored text in the editor's own serialization, so a text nobody edited is not a change.
   function normalize_html(html: string) {
@@ -98,7 +100,11 @@
   const confirmation = new Confirmation()
 
   let has_photo = $derived(page?.photo_url != null)
-  let is_busy = $derived(is_saving || photo_action !== null)
+  // Every request of either language returns the whole page, so only one runs at a time.
+  let is_translation_busy = $state(false)
+  let is_translation_dirty = $state(false)
+  let is_czech_busy = $derived(is_saving || photo_action !== null)
+  let is_busy = $derived(is_czech_busy || is_translation_busy)
   let is_dirty = $derived(
     form_data !== null && saved_form !== null && is_about_form_dirty(form_data, saved_form)
   )
@@ -339,216 +345,237 @@
   {:else if loading_error}
     <Alert title="Chyba" text={loading_error} />
   {:else if page && form_data}
-    <form class="grid gap-6" novalidate onsubmit={handle_submit}>
-      <Card element="section" class="grid gap-5" aria-labelledby="about-photo-heading">
-        <CardTitle id="about-photo-heading">Fotka poradny</CardTitle>
+    <LanguageTabs
+      id="about"
+      translation={page.translations.en}
+      is_czech_dirty={is_dirty}
+      is_english_dirty={is_translation_dirty}
+    >
+      {#snippet czech()}
+        <form class="grid gap-6" novalidate onsubmit={handle_submit}>
+          <Card element="section" class="grid gap-5" aria-labelledby="about-photo-heading">
+            <CardTitle id="about-photo-heading">Fotka poradny</CardTitle>
 
-        <p class="leading-6 text-admin-canvas-muted">
-          Fotka se uloží a na webu ukáže hned po výběru, bez tlačítka Uložit. <strong
-            class="font-semibold text-admin-canvas-fg"
-            >Na fotce nesmí být poznat klienti ani návštěvníci poradny.</strong
-          >
-        </p>
+            <p class="leading-6 text-admin-canvas-muted">
+              Fotka se uloží a na webu ukáže hned po výběru, bez tlačítka Uložit. <strong
+                class="font-semibold text-admin-canvas-fg"
+                >Na fotce nesmí být poznat klienti ani návštěvníci poradny.</strong
+              >
+            </p>
 
-        {#if page.photo_url}
-          <img
-            src={page.photo_url}
-            alt="Náhled fotky poradny"
-            class="h-auto w-full max-w-2xl rounded-lg border border-admin-surface-border"
-          />
-        {/if}
+            {#if page!.photo_url}
+              <img
+                src={page!.photo_url}
+                alt="Náhled fotky poradny"
+                class="h-auto w-full max-w-2xl rounded-lg border border-admin-surface-border"
+              />
+            {/if}
 
-        <Input
-          id="about-photo-alt"
-          label="Popis fotky pro čtečky"
-          required
-          autocomplete="off"
-          hint="Krátce popište, co je na fotce, např. Poradenská místnost s křesly. Čtečky obrazovky ho přečtou místo fotky. Změnu popisu uložte tlačítkem Uložit."
-          max_length={ABOUT_LIMITS.photo_alt}
-          bind:value={form_data.photo_alt}
-          bind:element={alt_input}
-          disabled={is_busy}
-          error={visible_errors.photo_alt}
-          oninput={() => handle_change('photo_alt')}
-          onblur={() => touch('photo_alt')}
-        />
+            <Input
+              id="about-photo-alt"
+              label="Popis fotky pro čtečky"
+              required
+              autocomplete="off"
+              hint="Krátce popište, co je na fotce, např. Poradenská místnost s křesly. Čtečky obrazovky ho přečtou místo fotky. Změnu popisu uložte tlačítkem Uložit."
+              max_length={ABOUT_LIMITS.photo_alt}
+              bind:value={form_data!.photo_alt}
+              bind:element={alt_input}
+              disabled={is_busy}
+              error={visible_errors.photo_alt}
+              oninput={() => handle_change('photo_alt')}
+              onblur={() => touch('photo_alt')}
+            />
 
-        <UploadArea
-          id="about-photo-file"
-          label={has_photo ? 'Nahradit fotku' : 'Nahrát fotku'}
-          button_label={has_photo ? 'Vybrat jinou fotku' : 'Vybrat fotku'}
-          accept={ACCEPTED_PHOTO_TYPES}
-          accept_label={ACCEPTED_PHOTO_LABEL}
-          max_bytes={MAX_PHOTO_BYTES}
-          hint="Doporučujeme fotku na šířku, aspoň {RECOMMENDED_PHOTO.width} × {RECOMMENDED_PHOTO.height} px. Web ji ukáže přes celou šířku v pevné výšce, takže na mobilu se okraje oříznou. Důležité věci mějte uprostřed."
-          disabled={is_busy}
-          is_uploading={photo_action === 'upload'}
-          progress={upload_progress}
-          bind:input={upload_input}
-          onselect={upload_photo}
-        />
+            <UploadArea
+              id="about-photo-file"
+              label={has_photo ? 'Nahradit fotku' : 'Nahrát fotku'}
+              button_label={has_photo ? 'Vybrat jinou fotku' : 'Vybrat fotku'}
+              accept={ACCEPTED_PHOTO_TYPES}
+              accept_label={ACCEPTED_PHOTO_LABEL}
+              max_bytes={MAX_PHOTO_BYTES}
+              hint="Doporučujeme fotku na šířku, aspoň {RECOMMENDED_PHOTO.width} × {RECOMMENDED_PHOTO.height} px. Web ji ukáže přes celou šířku v pevné výšce, takže na mobilu se okraje oříznou. Důležité věci mějte uprostřed."
+              disabled={is_busy}
+              is_uploading={photo_action === 'upload'}
+              progress={upload_progress}
+              bind:input={upload_input}
+              onselect={upload_photo}
+            />
 
-        {#if pending_photo_file && photo_action === null}
+            {#if pending_photo_file && photo_action === null}
+              <div class="flex flex-wrap items-center gap-4">
+                <p class="leading-6 wrap-anywhere">Vybraný soubor: {pending_photo_file.name}</p>
+                <Button
+                  variant="secondary"
+                  disabled={is_busy}
+                  class="disabled:cursor-not-allowed disabled:opacity-50"
+                  onclick={() => pending_photo_file && upload_photo(pending_photo_file)}
+                >
+                  Nahrát vybranou fotku
+                </Button>
+              </div>
+            {/if}
+
+            {#if photo_error}
+              <Alert title={photo_error.title} text={photo_error.text} />
+            {/if}
+
+            {#each photo_warnings as warning (warning.title)}
+              <Alert variant="warning" title={warning.title} text={warning.text} />
+            {/each}
+
+            {#if has_photo}
+              <div>
+                <Button
+                  variant="danger"
+                  disabled={is_busy}
+                  aria-busy={photo_action === 'remove'}
+                  class="disabled:cursor-not-allowed disabled:opacity-50"
+                  onclick={remove_photo}
+                >
+                  {#if photo_action === 'remove'}
+                    <Spinner class="size-4" />
+                  {/if}
+                  Odstranit fotku
+                </Button>
+              </div>
+            {/if}
+
+            <p aria-live="polite" class="sr-only">
+              {#if photo_action === 'remove'}Odstraňování fotky…{/if}
+            </p>
+          </Card>
+
+          <Card element="section" class="grid gap-5" aria-labelledby="about-text-heading">
+            <CardTitle id="about-text-heading">Text o organizaci</CardTitle>
+
+            <p class="leading-6 text-admin-canvas-muted">
+              Pod text web sám doplní větu „Co jsme za jednotlivé roky udělali, najdete ve výročních
+              zprávách.“ s odkazem na zprávy níž na stránce, pokud je publikovaná aspoň jedna. Do
+              textu ji nepište.
+            </p>
+
+            {#key editor_key}
+              <RichTextEditor
+                id="about-text"
+                label="Text"
+                profile="about"
+                hint="Pište kratší odstavce. Na počítači se text skládá do dvou sloupců a odstavec se nedělí."
+                bind:value={form_data!.text_html}
+                error={visible_errors.text_html}
+                onupdate={() => handle_change('text_html')}
+                onblur={() => touch('text_html')}
+              />
+            {/key}
+          </Card>
+
+          <Card element="section" class="grid gap-5" aria-labelledby="about-stats-heading">
+            <CardTitle id="about-stats-heading">Čísla</CardTitle>
+
+            <Input
+              id="about-stats-year"
+              label="Rok"
+              type="number"
+              inputmode="numeric"
+              min={ABOUT_LIMITS.first_year}
+              max={LAST_YEAR}
+              step="1"
+              class="max-w-md"
+              hint="Na webu je nadpis „Data za rok …“."
+              bind:value={form_data!.stats_year}
+              disabled={is_busy}
+              error={visible_errors.stats_year}
+              oninput={() => handle_change('stats_year')}
+              onblur={() => touch('stats_year')}
+            />
+
+            <RepeatableGroup
+              id="about-stats"
+              field="stats"
+              label="Údaje"
+              hint="Čísla musí odpovídat výroční zprávě za uvedený rok. Bez údajů se sekce na webu nezobrazí."
+              item_name="Údaj"
+              item_accusative="údaj"
+              bind:items={form_data!.stats}
+              create_item={create_stat}
+              max_items={ABOUT_LIMITS.stats_items}
+              add_label="Přidat údaj"
+              errors={visible_errors}
+              disabled={is_busy}
+              onchange={() => handle_change('stats')}
+            >
+              {#snippet fields(stat, index)}
+                <Input
+                  id="about-stats-{stat.key}-value"
+                  label="Číslo"
+                  autocomplete="off"
+                  hint="Např. 2 859. Jen číslice, mezery a znaky , . % + –."
+                  class="max-w-md"
+                  max_length={ABOUT_LIMITS.stat_value}
+                  bind:value={stat.value}
+                  disabled={is_busy}
+                  error={visible_errors[`stats[${index}].value`]}
+                  oninput={() => handle_change('stats')}
+                  onblur={() => touch(`stats[${index}].value`)}
+                />
+                <Input
+                  id="about-stats-{stat.key}-label"
+                  label="Popisek"
+                  autocomplete="off"
+                  hint="Např. konzultací osobně, telefonem, e-mailem i chatem."
+                  max_length={ABOUT_LIMITS.stat_label}
+                  bind:value={stat.label}
+                  disabled={is_busy}
+                  error={visible_errors[`stats[${index}].label`]}
+                  oninput={() => handle_change('stats')}
+                  onblur={() => touch(`stats[${index}].label`)}
+                />
+              {/snippet}
+            </RepeatableGroup>
+          </Card>
+
+          {#if form_error}
+            <Alert title={form_error.title} text={form_error.text} />
+          {/if}
+
           <div class="flex flex-wrap items-center gap-4">
-            <p class="leading-6 wrap-anywhere">Vybraný soubor: {pending_photo_file.name}</p>
             <Button
-              variant="secondary"
-              disabled={is_busy}
+              type="submit"
+              disabled={!is_dirty || is_busy}
+              aria-busy={is_saving}
+              aria-describedby={is_dirty ? undefined : 'about-save-hint'}
               class="disabled:cursor-not-allowed disabled:opacity-50"
-              onclick={() => pending_photo_file && upload_photo(pending_photo_file)}
             >
-              Nahrát vybranou fotku
-            </Button>
-          </div>
-        {/if}
-
-        {#if photo_error}
-          <Alert title={photo_error.title} text={photo_error.text} />
-        {/if}
-
-        {#each photo_warnings as warning (warning.title)}
-          <Alert variant="warning" title={warning.title} text={warning.text} />
-        {/each}
-
-        {#if has_photo}
-          <div>
-            <Button
-              variant="danger"
-              disabled={is_busy}
-              aria-busy={photo_action === 'remove'}
-              class="disabled:cursor-not-allowed disabled:opacity-50"
-              onclick={remove_photo}
-            >
-              {#if photo_action === 'remove'}
+              {#if is_saving}
                 <Spinner class="size-4" />
               {/if}
-              Odstranit fotku
+              Uložit
             </Button>
+            <p role="status" class="leading-6 text-admin-canvas-muted">
+              {#if is_saving}Ukládání…{/if}
+            </p>
           </div>
-        {/if}
 
-        <p aria-live="polite" class="sr-only">
-          {#if photo_action === 'remove'}Odstraňování fotky…{/if}
-        </p>
-      </Card>
-
-      <Card element="section" class="grid gap-5" aria-labelledby="about-text-heading">
-        <CardTitle id="about-text-heading">Text o organizaci</CardTitle>
-
-        <p class="leading-6 text-admin-canvas-muted">
-          Pod text web sám doplní větu „Co jsme za jednotlivé roky udělali, najdete ve výročních
-          zprávách.“ s odkazem na zprávy níž na stránce, pokud je publikovaná aspoň jedna. Do textu
-          ji nepište.
-        </p>
-
-        {#key editor_key}
-          <RichTextEditor
-            id="about-text"
-            label="Text"
-            profile="about"
-            hint="Pište kratší odstavce. Na počítači se text skládá do dvou sloupců a odstavec se nedělí."
-            bind:value={form_data.text_html}
-            error={visible_errors.text_html}
-            onupdate={() => handle_change('text_html')}
-            onblur={() => touch('text_html')}
-          />
-        {/key}
-      </Card>
-
-      <Card element="section" class="grid gap-5" aria-labelledby="about-stats-heading">
-        <CardTitle id="about-stats-heading">Čísla</CardTitle>
-
-        <Input
-          id="about-stats-year"
-          label="Rok"
-          type="number"
-          inputmode="numeric"
-          min={ABOUT_LIMITS.first_year}
-          max={LAST_YEAR}
-          step="1"
-          class="max-w-md"
-          hint="Na webu je nadpis „Data za rok …“."
-          bind:value={form_data.stats_year}
-          disabled={is_busy}
-          error={visible_errors.stats_year}
-          oninput={() => handle_change('stats_year')}
-          onblur={() => touch('stats_year')}
+          <div class="-mt-3 grid gap-1 text-sm leading-5 text-admin-canvas-muted">
+            {#if !is_dirty}
+              <p id="about-save-hint">Žádné neuložené změny.</p>
+            {/if}
+            <p>Uložené změny textu, čísel a popisu fotky se na webu ukážou hned.</p>
+          </div>
+        </form>
+      {/snippet}
+      {#snippet english()}
+        <AboutTranslationForm
+          page={page!}
+          {normalize_html}
+          web_url={ENGLISH_WEB_URL}
+          is_czech_dirty={is_dirty}
+          disabled={is_czech_busy}
+          bind:is_busy={is_translation_busy}
+          bind:is_dirty={is_translation_dirty}
+          onpage={show_page}
         />
-
-        <RepeatableGroup
-          id="about-stats"
-          field="stats"
-          label="Údaje"
-          hint="Čísla musí odpovídat výroční zprávě za uvedený rok. Bez údajů se sekce na webu nezobrazí."
-          item_name="Údaj"
-          item_accusative="údaj"
-          bind:items={form_data.stats}
-          create_item={create_stat}
-          max_items={ABOUT_LIMITS.stats_items}
-          add_label="Přidat údaj"
-          errors={visible_errors}
-          disabled={is_busy}
-          onchange={() => handle_change('stats')}
-        >
-          {#snippet fields(stat, index)}
-            <Input
-              id="about-stats-{stat.key}-value"
-              label="Číslo"
-              autocomplete="off"
-              hint="Např. 2 859. Jen číslice, mezery a znaky , . % + –."
-              class="max-w-md"
-              max_length={ABOUT_LIMITS.stat_value}
-              bind:value={stat.value}
-              disabled={is_busy}
-              error={visible_errors[`stats[${index}].value`]}
-              oninput={() => handle_change('stats')}
-              onblur={() => touch(`stats[${index}].value`)}
-            />
-            <Input
-              id="about-stats-{stat.key}-label"
-              label="Popisek"
-              autocomplete="off"
-              hint="Např. konzultací osobně, telefonem, e-mailem i chatem."
-              max_length={ABOUT_LIMITS.stat_label}
-              bind:value={stat.label}
-              disabled={is_busy}
-              error={visible_errors[`stats[${index}].label`]}
-              oninput={() => handle_change('stats')}
-              onblur={() => touch(`stats[${index}].label`)}
-            />
-          {/snippet}
-        </RepeatableGroup>
-      </Card>
-
-      {#if form_error}
-        <Alert title={form_error.title} text={form_error.text} />
-      {/if}
-
-      <div class="flex flex-wrap items-center gap-4">
-        <Button
-          type="submit"
-          disabled={!is_dirty || is_busy}
-          aria-busy={is_saving}
-          aria-describedby={is_dirty ? undefined : 'about-save-hint'}
-          class="disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {#if is_saving}
-            <Spinner class="size-4" />
-          {/if}
-          Uložit
-        </Button>
-        <p role="status" class="leading-6 text-admin-canvas-muted">
-          {#if is_saving}Ukládání…{/if}
-        </p>
-      </div>
-
-      <div class="-mt-3 grid gap-1 text-sm leading-5 text-admin-canvas-muted">
-        {#if !is_dirty}
-          <p id="about-save-hint">Žádné neuložené změny.</p>
-        {/if}
-        <p>Uložené změny textu, čísel a popisu fotky se na webu ukážou hned.</p>
-      </div>
-    </form>
+      {/snippet}
+    </LanguageTabs>
   {/if}
 </div>
 

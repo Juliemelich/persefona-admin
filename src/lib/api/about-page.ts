@@ -1,9 +1,11 @@
 import type {
+  AboutPageTranslationResponse,
   DeleteAboutPagePhotoResponse,
   GetAboutPageResponse,
   PatchAboutPageRequest,
   PatchAboutPageResponse,
   PutAboutPagePhotoResponse,
+  PutAboutPageTranslationRequest,
 } from '../../types/api'
 import { api_fetch, api_upload, type UploadOptions } from './fetch'
 
@@ -39,4 +41,27 @@ export function delete_about_page_photo() {
   return api_fetch<DeleteAboutPagePhotoResponse>('/v1/admin/about-page/image', {
     method: 'DELETE',
   })
+}
+
+const ENGLISH_PATH = '/v1/admin/about-page/translations/en'
+
+// Creates a draft when there is no translation yet. Saving also marks the translation as checked
+// against the current Czech texts, so it is no longer outdated.
+export function put_about_page_translation(request: PutAboutPageTranslationRequest) {
+  return api_fetch<AboutPageTranslationResponse>(ENGLISH_PATH, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  })
+}
+
+export function delete_about_page_translation() {
+  return api_fetch<AboutPageTranslationResponse>(ENGLISH_PATH, { method: 'DELETE' })
+}
+
+export function publish_about_page_translation() {
+  return api_fetch<AboutPageTranslationResponse>(`${ENGLISH_PATH}/publish`, { method: 'POST' })
+}
+
+export function unpublish_about_page_translation() {
+  return api_fetch<AboutPageTranslationResponse>(`${ENGLISH_PATH}/unpublish`, { method: 'POST' })
 }
