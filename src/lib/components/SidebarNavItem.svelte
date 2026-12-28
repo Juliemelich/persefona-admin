@@ -7,9 +7,13 @@
   // The children are an icon hidden from assistive technology, then the label.
   let { href, children }: { href: Pathname; children: Snippet } = $props()
 
+  // TypeScript matches a union against the overloads of `resolve` only up to 25 members and the
+  // admin has more paths. Any `Pathname` is a full path without parameters, like '/'.
+  let plain_href = $derived(href as '/')
+
   // The item stays current on the pages below it, such as an article under the article list.
   let is_current = $derived.by(() => {
-    const resolved_href = resolve(href)
+    const resolved_href = resolve(plain_href)
     return page.url.pathname === resolved_href || page.url.pathname.startsWith(`${resolved_href}/`)
   })
 </script>
@@ -23,7 +27,7 @@
     and by aria-current for assistive technology.
 -->
 <a
-  href={resolve(href)}
+  href={resolve(plain_href)}
   aria-current={is_current ? 'page' : undefined}
   class={[
     'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 font-semibold transition-colors',
