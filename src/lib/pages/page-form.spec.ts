@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   get_document_confirmation,
-  get_document_publish_block,
+  get_document_delete_block,
   validate_document_form,
 } from './document-form'
 import {
   get_page_confirmation,
   get_page_path,
-  get_publish_block,
+  get_page_delete_block,
   has_subheading_without_heading,
+  is_hidden_page,
   is_page_form_dirty,
   to_page_request,
   validate_page_form,
@@ -63,13 +64,23 @@ describe('page form', () => {
     const working = { ...FORM, content_html: '<p><strong>[PRACOVNÍ</strong> TEXT] a</p>' }
     expect(validate_page_form(working, false)).toEqual({})
     expect(validate_page_form(working, true).content_html).toBe(PAGE_MARKER_MESSAGE)
-    expect(get_publish_block(working)).toContain('pracovní značku')
   })
 
-  it('says what a draft misses', () => {
-    expect(get_publish_block(FORM)).toBe('')
-    expect(get_publish_block(EMPTY)).toBe('Publikovat půjde, až vyplníte perex a text.')
-    expect(get_publish_block({ ...FORM, lead: '' })).toBe('Publikovat půjde, až vyplníte perex.')
+  it('says why a page cannot be deleted yet', () => {
+    expect(get_page_delete_block({ system_key: null, placements: [] })).toBe('')
+    expect(get_page_delete_block({ system_key: null, placements: ['legal'] })).toContain(
+      'zaškrtnutí'
+    )
+    expect(get_page_delete_block({ system_key: 'privacy', placements: [] })).toContain(
+      'web potřebuje'
+    )
+  })
+
+  // Until the website shows its text.
+  it('hides only the page about recognising violence', () => {
+    expect(is_hidden_page({ system_key: 'recognise_violence' })).toBe(true)
+    expect(is_hidden_page({ system_key: 'privacy' })).toBe(false)
+    expect(is_hidden_page({ system_key: null })).toBe(false)
   })
 
   it.each([
@@ -92,10 +103,10 @@ describe('page form', () => {
     expect(
       get_page_confirmation('unpublish', {
         title: 'Stížnosti',
-        placements: ['legal', 'help'],
+        placements: ['legal', 'help_anger'],
         documents: [],
       })?.text
-    ).toContain('Zmizí ze seznamu Dokumenty v patičce a ze stránky Jak pomáháme.')
+    ).toContain('Zmizí ze seznamu Dokumenty v patičce a ze stránky Jak pomáháme (zvládání vzteku).')
     expect(
       get_document_confirmation('unpublish', {
         title: 'Formulář',
@@ -124,11 +135,17 @@ describe('document form', () => {
     )
   })
 
-  it('publishes only with a file and a finished title', () => {
-    expect(get_document_publish_block({ title: 'A', file_size_bytes: null })).toContain('PDF')
-    expect(get_document_publish_block({ title: '[PRACOVNÍ TEXT]', file_size_bytes: 9 })).toContain(
-      'značku'
+  it('says what still uses a document that is to be deleted', () => {
+    expect(get_document_delete_block({ used_in: { placements: [], pages: [] } })).toBe('')
+    expect(
+      get_document_delete_block({
+        used_in: {
+          placements: ['legal'],
+          pages: [{ id: '3', title: 'Stížnosti', status: 'draft' }],
+        },
+      })
+    ).toBe(
+      'Smazat půjde, až zrušíte zaškrtnutí všech míst a uložíte to a dokument odeberete z příloh stránky „Stížnosti“.'
     )
-    expect(get_document_publish_block({ title: 'A', file_size_bytes: 9 })).toBe('')
   })
 })

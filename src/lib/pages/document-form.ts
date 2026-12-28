@@ -2,7 +2,8 @@ import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import type { DocumentRequest } from '../../types/api'
 import type { AdminDocument, DocumentLanguage } from '../../types/page'
 import { PAGE_MARKER_MESSAGE, has_any_marker } from './page-messages'
-import { describe_disappearance } from './placements'
+import { describe_disappearance, join_list } from './placements'
+import { RECORD_ACTION_LABELS, type RecordAction } from './record-actions'
 
 export const MAX_DOCUMENT_TITLE = 120
 
@@ -21,7 +22,7 @@ export function to_document_request(form: DocumentFormData): DocumentRequest {
 // A working title may stay in a draft; a published document shows it on the website at once.
 export function validate_document_form(
   form: DocumentFormData,
-  is_published: boolean
+  is_public: boolean
 ): DocumentFormErrors {
   const title = form.title.trim()
   if (title === '') {
@@ -30,47 +31,27 @@ export function validate_document_form(
   if ([...title].length > MAX_DOCUMENT_TITLE) {
     return { title: `Název může mít nejvýše ${MAX_DOCUMENT_TITLE} znaků.` }
   }
-  return is_published && has_any_marker(title) ? { title: PAGE_MARKER_MESSAGE } : {}
+  return is_public && has_any_marker(title) ? { title: PAGE_MARKER_MESSAGE } : {}
 }
 
-export function is_document_used({ used_in }: Pick<AdminDocument, 'used_in'>) {
-  return used_in.pages.length > 0 || used_in.placements.length > 0
-}
+// What a document needs before it goes to the website, besides a finished title.
+export const MISSING_PDF_MESSAGE = 'Vyberte soubor PDF. Bez něj dokument nejde zveřejnit.'
 
-// Why a draft cannot be published, or '' when it can.
-export function get_document_publish_block(
-  document: Pick<AdminDocument, 'title' | 'file_size_bytes'>
-) {
-  if (document.file_size_bytes === null) {
-    return 'Publikovat půjde, až nahrajete soubor PDF.'
-  }
-  return has_any_marker(document.title)
-    ? 'Publikovat půjde, až z názvu smažete pracovní značku.'
-    : ''
-}
-
-export type DocumentAction = 'publish' | 'unpublish' | 'delete'
-
-export const DOCUMENT_ACTION_LABELS: Record<DocumentAction, string> = {
-  publish: 'Publikovat',
-  unpublish: 'Stáhnout z webu',
-  delete: 'Smazat',
-}
-
-export const DOCUMENT_ACTION_DONE: Record<DocumentAction, string> = {
-  publish: 'Dokument byl publikován',
-  unpublish: 'Dokument byl stažen z webu',
-  delete: 'Dokument byl smazán',
-}
-
-export const DOCUMENT_ACTION_ERROR_TITLES: Record<DocumentAction, string> = {
-  publish: 'Dokument se nepodařilo publikovat',
-  unpublish: 'Dokument se nepodařilo stáhnout z webu',
-  delete: 'Dokument se nepodařilo smazat',
+// Why a stored document cannot be deleted yet, or '' when it can.
+export function get_document_delete_block({ used_in }: Pick<AdminDocument, 'used_in'>) {
+  const steps = [
+    ...(used_in.placements.length > 0 ? ['zrušíte zaškrtnutí všech míst a uložíte to'] : []),
+    ...(used_in.pages.length > 0
+      ? [
+          `dokument odeberete z příloh ${used_in.pages.length === 1 ? 'stránky' : 'stránek'} ${join_list(used_in.pages.map(({ title }) => `„${title}“`))}`,
+        ]
+      : []),
+  ]
+  return steps.length === 0 ? '' : `Smazat půjde, až ${steps.join(' a ')}.`
 }
 
 export function get_document_confirmation(
-  action: DocumentAction,
+  action: RecordAction,
   document: Pick<AdminDocument, 'title' | 'used_in'>
 ): ConfirmationRequest | null {
   if (action === 'unpublish') {
@@ -78,14 +59,14 @@ export function get_document_confirmation(
     return {
       title: 'Stáhnout dokument z webu',
       text: `Stáhnout dokument „${document.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Jeho PDF už na webu nepůjde otevřít. Dokument se vrátí mezi koncepty.`,
-      confirm_label: DOCUMENT_ACTION_LABELS.unpublish,
+      confirm_label: RECORD_ACTION_LABELS.unpublish,
     }
   }
   if (action === 'delete') {
     return {
       title: 'Smazat dokument',
       text: `Smazat dokument „${document.title}“? Dokument i jeho PDF zmizí z administrace i z webu a nepůjdou obnovit.`,
-      confirm_label: DOCUMENT_ACTION_LABELS.delete,
+      confirm_label: RECORD_ACTION_LABELS.delete,
     }
   }
   return null

@@ -10,6 +10,7 @@ import type {
   AdminPlacement,
   DocumentLanguage,
   PlacementItemKind,
+  PlacementName,
 } from './page'
 import type { Staff } from './staff'
 import type { AdminFunder, AdminProject, AdminSupportYear } from './support'
@@ -214,6 +215,10 @@ export type DocumentResponse = ApiResponse<AdminDocument>
 
 // `DocumentRequest` in persefona-api. The PDF has its own endpoint.
 export type DocumentRequest = { title: string; language: DocumentLanguage }
+
+// `PlacementsRequest`: every place that links to one page or document. A new link goes to the end of
+// its list, the order of the others is kept.
+export type PutRecordPlacementsRequest = { placements: PlacementName[] }
 
 export type PlacementResponse = ApiResponse<AdminPlacement>
 

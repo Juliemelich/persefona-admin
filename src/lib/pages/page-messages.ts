@@ -6,6 +6,8 @@ import {
   has_working_draft_marker,
   has_working_text_marker,
 } from '$lib/translation/translation'
+import type { PlacementName } from '../../types/page'
+import { PLACEMENT_TEXTS } from './placements'
 
 // Unlike "Kdo jsme" and "Kontakty", pages and documents have a draft, so a working text may be saved
 // there; only publishing it, or saving it into a published record, is refused.
@@ -31,8 +33,9 @@ export const PAGE_API_MESSAGES: Record<string, string> = {
   'Duplicate item.': 'V seznamu je dvakrát. Obnovte stránku a zkuste to znovu.',
   'Page not found.': 'Stránka už neexistuje. Odeberte ji ze seznamu a uložte znovu.',
   'Document not found.': 'Dokument už neexistuje. Odeberte ho ze seznamu a uložte znovu.',
+  'Unknown placement.': 'Toto místo na webu už neexistuje. Obnovte stránku.',
   'Kind must be page or document.': 'Tuto položku nejde uložit. Obnovte stránku.',
-  'Upload the PDF before publishing.': 'Před publikováním nahrajte soubor PDF.',
+  'Upload the PDF before publishing.': 'Před zveřejněním vyberte soubor PDF.',
   'A PDF file is required in the "file" field.': 'Vyberte soubor PDF.',
   'The PDF must not exceed 30 MB.': 'PDF může mít nejvýše 30 MB. Zmenšete ho a zkuste to znovu.',
   'The file is not a valid PDF.':
@@ -94,20 +97,20 @@ const GENERAL_API_MESSAGES: Record<string, string> = {
   'Page not found.': 'Stránka už neexistuje. Mohl ji mezitím smazat někdo jiný.',
   'Document not found.': 'Dokument už neexistuje. Mohl ho mezitím smazat někdo jiný.',
   'Page is already published.':
-    'Stránka už je publikovaná. Mohl ji mezitím publikovat někdo jiný. Obnovte stránku.',
+    'Stránka už je na webu. Mohl ji mezitím zveřejnit někdo jiný. Obnovte stránku.',
   'Page is not published.':
-    'Stránka už není publikovaná. Mohl ji mezitím stáhnout někdo jiný. Obnovte stránku.',
+    'Stránka už na webu není. Mohl ji mezitím stáhnout někdo jiný. Obnovte stránku.',
   'Page is in use.':
-    'Stránka je v seznamu na webu. Nejdřív ji odeberte v části Umístění a pak ji smažte.',
+    'Na stránku vede odkaz z webu. Nejdřív zrušte zaškrtnutí všech míst, uložte to a pak ji smažte.',
   'This page cannot be deleted.': 'Tuto stránku web potřebuje, smazat ji nejde.',
   'Could not allocate a unique slug. Try again.':
     'Z názvu se nepodařilo vytvořit jedinečnou adresu. Zkuste stránku uložit znovu.',
   'Document is already published.':
-    'Dokument už je publikovaný. Mohl ho mezitím publikovat někdo jiný. Obnovte stránku.',
+    'Dokument už je na webu. Mohl ho mezitím zveřejnit někdo jiný. Obnovte stránku.',
   'Document is not published.':
-    'Dokument už není publikovaný. Mohl ho mezitím stáhnout někdo jiný. Obnovte stránku.',
+    'Dokument už na webu není. Mohl ho mezitím stáhnout někdo jiný. Obnovte stránku.',
   'Document is in use.':
-    'Dokument se používá na webu nebo v konceptu stránky. Nejdřív ho odeberte ze všech míst a pak ho smažte.',
+    'Dokument se ještě používá. Nejdřív zrušte zaškrtnutí všech míst, odeberte ho z příloh stránek a pak ho smažte.',
   'Too many uploads in progress. Try again later.':
     'Nahrávání je teď přetížené. Zkuste to prosím za chvíli.',
   'File storage is temporarily unavailable.':
@@ -130,16 +133,21 @@ export function get_page_error_message(error: unknown) {
   return 'Zkuste to prosím znovu. Pokud se chyba opakuje, kontaktujte správce.'
 }
 
-// For an action with no field to mark, such as publishing: the field errors themselves are shown.
+// For an action with no field to mark, such as saving an order: the field errors themselves are shown.
 export function get_page_action_error(error: unknown) {
   return error instanceof ApiValidationError
     ? Object.values(get_page_field_errors(error)).join(' ')
     : get_page_error_message(error)
 }
 
-export function get_document_upload_error(error: unknown) {
-  if (error instanceof ApiValidationError) {
-    return get_page_field_errors(error).file ?? GENERAL_FIELD_ERRORS.file
-  }
-  return get_page_error_message(error)
+// What the API said about the places. `sent` turns `placements[1]` back into the name of the place.
+export function get_placements_error(error: ApiValidationError, sent: PlacementName[]) {
+  return error.errors
+    .filter(({ field }) => field.startsWith('placements'))
+    .map(({ field, message }) => {
+      const name = sent[Number(/\[(\d+)\]/.exec(field)?.[1] ?? -1)]
+      const text = translate_page_message(message) ?? 'Místo se nepodařilo uložit. Obnovte stránku.'
+      return name ? `${PLACEMENT_TEXTS[name].title}: ${text}` : text
+    })
+    .join(' ')
 }

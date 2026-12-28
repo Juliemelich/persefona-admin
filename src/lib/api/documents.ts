@@ -1,4 +1,9 @@
-import type { DocumentRequest, DocumentResponse, GetDocumentsResponse } from '../../types/api'
+import type {
+  DocumentRequest,
+  DocumentResponse,
+  GetDocumentsResponse,
+  PutRecordPlacementsRequest,
+} from '../../types/api'
 import { api_fetch, api_upload, get_api_url, type UploadOptions } from './fetch'
 
 const path = (id: string) => `/v1/admin/documents/${encodeURIComponent(id)}`
@@ -34,6 +39,14 @@ export function put_document_file(id: string, file: File, options?: UploadOption
   body.append('file', file)
 
   return api_upload<DocumentResponse>(`${path(id)}/file`, 'PUT', body, options)
+}
+
+// Sets every place of the website that links to the document, all of them in one step.
+export function put_document_placements(id: string, request: PutRecordPlacementsRequest) {
+  return api_fetch<DocumentResponse>(`${path(id)}/placements`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  })
 }
 
 export function publish_document(id: string) {

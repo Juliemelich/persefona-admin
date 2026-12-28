@@ -4,6 +4,7 @@ import type { PageRequest } from '../../types/api'
 import type { AdminPage, AdminPageMinimal } from '../../types/page'
 import { PAGE_MARKER_MESSAGE, has_any_marker } from './page-messages'
 import { describe_disappearance } from './placements'
+import { RECORD_ACTION_LABELS, type RecordAction } from './record-actions'
 
 // The limits of persefona-api `internal/pages`, counted in characters.
 export const PAGE_LIMITS = { title: 120, lead: 300, content_html: 100_000 } as const
@@ -60,8 +61,8 @@ export function get_publish_errors(form: PageFormData): PageFormErrors {
   return errors
 }
 
-export function validate_page_form(form: PageFormData, is_published: boolean): PageFormErrors {
-  const errors = is_published ? get_publish_errors(form) : {}
+export function validate_page_form(form: PageFormData, is_public: boolean): PageFormErrors {
+  const errors = is_public ? get_publish_errors(form) : {}
   if (form.title.trim() === '') {
     errors.title = 'Vyplňte název.'
   } else if (length(form.title.trim()) > PAGE_LIMITS.title) {
@@ -88,16 +89,10 @@ export function has_subheading_without_heading(html: string) {
   return /<h([23])[\s>]/.exec(html)?.[1] === '3'
 }
 
-// Why a draft cannot be published, or '' when it can. `form` is the saved text.
-export function get_publish_block(form: PageFormData) {
-  const errors = get_publish_errors(form)
-  const texts = Object.values(errors)
-  if (texts.length === 0) {
-    return ''
-  }
-  return texts.includes(PAGE_MARKER_MESSAGE)
-    ? 'Publikovat půjde, až text dokončíte a smažete z něj pracovní značku.'
-    : `Publikovat půjde, až vyplníte ${errors.lead && errors.content_html ? 'perex a text' : errors.lead ? 'perex' : 'text'}.`
+// The website does not show the text of „Jak poznám násilí“ yet, so the admin does not offer it: it
+// could be written and published with no effect. Task 15 adds it to the website; then this goes away.
+export function is_hidden_page({ system_key }: Pick<AdminPageMinimal, 'system_key'>) {
+  return system_key === 'recognise_violence'
 }
 
 // „Jak poznám násilí“ has an address of its own on the website.
@@ -108,49 +103,37 @@ export function get_page_path({ system_key, slug }: Pick<AdminPageMinimal, 'syst
 // What staff should know about the pages the website refers to by name.
 export const SYSTEM_PAGE_NOTES: Record<string, string> = {
   privacy:
-    'Web s touto stránkou počítá: její adresa se nemění a nejde smazat. Odkaz na ni v patičce webu zapne správce, až bude publikovaná.',
-  recognise_violence:
-    'Web s touto stránkou počítá: její adresa se nemění a nejde smazat. Na webu je zatím připravená jen její adresa, text odsud se na ní ještě neukazuje.',
+    'Web s touto stránkou počítá: její adresa se nemění a nejde smazat. Odkaz na ni v patičce webu zapne správce, až bude zveřejněná.',
 }
 
-export type PageAction = 'publish' | 'unpublish' | 'delete'
-
-export const PAGE_ACTION_LABELS: Record<PageAction, string> = {
-  publish: 'Publikovat',
-  unpublish: 'Stáhnout z webu',
-  delete: 'Smazat',
-}
-
-// Without a full stop, so it can open a longer sentence too.
-export const PAGE_ACTION_DONE: Record<PageAction, string> = {
-  publish: 'Stránka byla publikována',
-  unpublish: 'Stránka byla stažena z webu',
-  delete: 'Stránka byla smazána',
-}
-
-export const PAGE_ACTION_ERROR_TITLES: Record<PageAction, string> = {
-  publish: 'Stránku se nepodařilo publikovat',
-  unpublish: 'Stránku se nepodařilo stáhnout z webu',
-  delete: 'Stránku se nepodařilo smazat',
+// Why a stored page cannot be deleted, or '' when it can.
+export function get_page_delete_block({
+  system_key,
+  placements,
+}: Pick<AdminPageMinimal, 'system_key' | 'placements'>) {
+  if (system_key !== null) {
+    return 'Tuto stránku web potřebuje, smazat ji nejde.'
+  }
+  return placements.length > 0 ? 'Smazat půjde, až zrušíte zaškrtnutí všech míst a uložíte to.' : ''
 }
 
 export function get_page_confirmation(
-  action: PageAction,
+  action: RecordAction,
   page: Pick<AdminPage, 'title' | 'placements' | 'documents'>
 ): ConfirmationRequest | null {
   if (action === 'unpublish') {
     const disappearance = describe_disappearance({ pages: [], placements: page.placements })
     return {
       title: 'Stáhnout stránku z webu',
-      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Její adresa přestane fungovat. Stránka se vrátí mezi koncepty.`,
-      confirm_label: PAGE_ACTION_LABELS.unpublish,
+      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Její adresa přestane fungovat. Stránka se vrátí mezi koncepty.${page.documents.some(({ status }) => status === 'published') ? ' PDF z jejích příloh zůstanou veřejná, dokud je nestáhnete zvlášť.' : ''}`,
+      confirm_label: RECORD_ACTION_LABELS.unpublish,
     }
   }
   if (action === 'delete') {
     return {
       title: 'Smazat stránku',
-      text: `Smazat stránku „${page.title}“? Zmizí z administrace i z webu a nepůjde obnovit.${page.documents.length > 0 ? ' Její přílohy zůstanou v Dokumentech.' : ''}`,
-      confirm_label: PAGE_ACTION_LABELS.delete,
+      text: `Smazat stránku „${page.title}“? Zmizí z administrace i z webu a nepůjde obnovit.${page.documents.length > 0 ? ' Její přílohy zůstanou jako samostatné dokumenty.' : ''}`,
+      confirm_label: RECORD_ACTION_LABELS.delete,
     }
   }
   return null

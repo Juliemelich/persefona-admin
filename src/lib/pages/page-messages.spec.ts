@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { ApiError, ApiValidationError } from '$lib/errors'
 import {
   PAGE_API_MESSAGES,
-  get_document_upload_error,
   get_page_action_error,
   get_page_error_message,
   get_page_field_errors,
+  get_placements_error,
   has_any_marker,
   translate_page_message,
 } from './page-messages'
@@ -27,6 +27,7 @@ const FIELD_MESSAGES = [
   'Duplicate item.',
   'Page not found.',
   'Document not found.',
+  'Unknown placement.',
   'Kind must be page or document.',
   'Upload the PDF before publishing.',
   'A PDF file is required in the "file" field.',
@@ -104,8 +105,19 @@ describe('errors shown without a field', () => {
   ])
 
   it('explains a refused file and a refused publication', () => {
-    expect(get_document_upload_error(encrypted)).toContain('chráněné heslem')
     expect(get_page_action_error(encrypted)).toContain('chráněné heslem')
+  })
+})
+
+describe('get_placements_error', () => {
+  it('names the full place', () => {
+    const error = new ApiValidationError('Validation failed.', [
+      { field: 'placements[1]', message: 'Must not contain more than 50 items.' },
+      { field: 'title', message: 'Title is required.' },
+    ])
+    expect(get_placements_error(error, ['legal', 'education'])).toBe(
+      'Vzdělávání: Seznam může mít nejvýše 50 položek.'
+    )
   })
 })
 

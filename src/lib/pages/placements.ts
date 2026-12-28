@@ -1,5 +1,4 @@
 import type {
-  AdminPageDocument,
   AdminPlacementItem,
   DocumentUsage,
   PlacementItemKind,
@@ -7,7 +6,7 @@ import type {
   PublishStatus,
 } from '../../types/page'
 
-export const PLACEMENTS: PlacementName[] = ['legal', 'help', 'education']
+export const PLACEMENTS: PlacementName[] = ['legal', 'help_violence', 'help_anger', 'education']
 
 // `where` follows „Zmizí“ in a sentence: „Zmizí ze seznamu Dokumenty…“.
 export const PLACEMENT_TEXTS: Record<
@@ -16,26 +15,33 @@ export const PLACEMENT_TEXTS: Record<
 > = {
   legal: {
     title: 'Dokumenty v patičce',
-    description:
-      'Seznam na stránce Dokumenty, kam vede odkaz z patičky každé stránky. Dokud je prázdný, stránka jen řekne, že tu zatím nic není.',
+    description: 'Seznam, na který vede odkaz z patičky každé stránky.',
     where: 'ze seznamu Dokumenty v patičce',
   },
-  help: {
-    title: 'Jak pomáháme',
-    description:
-      'Část Dokumenty na konci stránky Jak pomáháme. Dokud je seznam prázdný, na webu není.',
-    where: 'ze stránky Jak pomáháme',
+  help_violence: {
+    title: 'Jak pomáháme: zažívám násilí',
+    description: 'Pod službami v záložce „Zažívám násilí v blízkém vztahu“.',
+    where: 'ze stránky Jak pomáháme (zažívám násilí)',
+  },
+  help_anger: {
+    title: 'Jak pomáháme: zvládání vzteku',
+    description: 'Pod programy v záložce „Nezvládám vztek v blízkých vztazích“.',
+    where: 'ze stránky Jak pomáháme (zvládání vzteku)',
   },
   education: {
     title: 'Vzdělávání',
-    description:
-      'Část Dokumenty ke kurzům na stránce Vzdělávání. Dokud je seznam prázdný, na webu není.',
+    description: 'Dokumenty ke kurzům na stránce Vzdělávání.',
     where: 'ze stránky Vzdělávání',
   },
 }
 
-export function format_placements(placements: PlacementName[]) {
-  return placements.map((placement) => PLACEMENT_TEXTS[placement].title).join(', ')
+// The order of the checkboxes, whatever order they were ticked in.
+export function sort_placements(placements: PlacementName[]) {
+  return PLACEMENTS.filter((placement) => placements.includes(placement))
+}
+
+export function has_same_placements(a: PlacementName[], b: PlacementName[]) {
+  return sort_placements(a).join() === sort_placements(b).join()
 }
 
 // „a, b a c“
@@ -54,8 +60,7 @@ export function describe_disappearance(usage: DocumentUsage) {
   return places.length === 0 ? '' : `Zmizí ${join_list(places)}.`
 }
 
-// `maxPlacementItems` and `maxPageDocuments` in persefona-api `internal/pages`.
-export const MAX_PLACEMENT_ITEMS = 50
+// `maxPageDocuments` in persefona-api `internal/pages`.
 export const MAX_PAGE_DOCUMENTS = 20
 
 // One row of an ordered list of links. A page and a document may share an id, so rows are told apart
@@ -75,7 +80,15 @@ export const ITEM_KIND_LABELS: Record<PlacementItemKind, string> = {
 
 export function to_linked_item(
   kind: PlacementItemKind,
-  { id, title, status }: Pick<AdminPlacementItem | AdminPageDocument, 'id' | 'title' | 'status'>
+  { id, title, status }: Pick<AdminPlacementItem, 'id' | 'title' | 'status'>
 ): LinkedItem {
   return { id: `${kind}-${id}`, record_id: id, kind, title, status }
+}
+
+// The order chosen here applied to what the list holds now, so saving an order never removes a link
+// somebody added meanwhile, nor brings back one they removed.
+export function merge_order(ordered: LinkedItem[], current: LinkedItem[]) {
+  const by_id = new Map(current.map((item) => [item.id, item]))
+  const kept = ordered.flatMap(({ id }) => by_id.get(id) ?? [])
+  return [...kept, ...current.filter(({ id }) => !kept.some((item) => item.id === id))]
 }

@@ -3,6 +3,7 @@ import type {
   PageRequest,
   PageResponse,
   PutPageDocumentsRequest,
+  PutRecordPlacementsRequest,
 } from '../../types/api'
 import { api_fetch } from './fetch'
 
@@ -32,6 +33,14 @@ export function put_page(id: string, request: PageRequest) {
 // Replaces the attachments and their order in one step.
 export function put_page_documents(id: string, request: PutPageDocumentsRequest) {
   return api_fetch<PageResponse>(`${path(id)}/documents`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  })
+}
+
+// Sets every place of the website that links to the page, all of them in one step.
+export function put_page_placements(id: string, request: PutRecordPlacementsRequest) {
+  return api_fetch<PageResponse>(`${path(id)}/placements`, {
     method: 'PUT',
     body: JSON.stringify(request),
   })

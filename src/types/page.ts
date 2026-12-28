@@ -4,8 +4,9 @@
 
 export type PublishStatus = 'draft' | 'published'
 
-// Places of the website whose links staff put together.
-export type PlacementName = 'legal' | 'help' | 'education'
+// Places of the website whose links staff choose; `help_violence` and `help_anger` are the two tabs
+// of „Jak pomáháme“.
+export type PlacementName = 'legal' | 'help_violence' | 'help_anger' | 'education'
 
 // Pages the website refers to by name. Their address never changes and they cannot be deleted.
 export type SystemPageKey = 'privacy' | 'recognise_violence'
