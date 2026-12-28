@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far "Kdo jsme" and "Kontakty"). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), the "Kontakty" page (office hours, directions, outreach), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group), text pages, PDF documents and placements (the „Stránky a dokumenty“ menu item) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
+SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far "Kdo jsme", "Kontakty" and the services). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), services of "Jak pomáháme" (the „Služby“ menu item: both languages, publish/unpublish, delete, the order of each tab), the "Kdo jsme" page (text, figures, photo), the "Kontakty" page (office hours, directions, outreach), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group), text pages, PDF documents and placements (the „Stránky a dokumenty“ menu item) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -22,6 +22,21 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 `/contacts` edits the office hours with a note, the directions and the outreach text. Phone numbers, e-mails, the address, the helpline hours and the donation account are in the website code on purpose; the page says so. Two warnings must stay: „Doba linky pomoci se tady nemění.“ at the hours and „Nepište konkrétní místa a časy, kde se scházíte s klienty.“ at the outreach text, in both languages. The hours are a `RepeatableGroup` with `can_move={false}`, because the API sorts them by day and time; a lunch break is two rows of the same day. The API messages are translated in `src/lib/contacts/contacts-form.ts` and `contacts-translation-form.ts`.
 
 "Kdo jsme" and "Kontakty" have no draft: a saved Czech text is public at once, so the API refuses the marker `[PRACOVNÍ TEXT]` in it. The forms check it too (`has_working_text_marker`, `WORKING_TEXT_MESSAGE` in `translation.ts`).
+
+## Services
+
+„Služby“ edits the cards of `/jak-pomahame` (`src/routes/services`, rules in `src/lib/services/service-form.ts`). The heading, the tabs, the strip and the calls to action of that page stay in the website code.
+
+- **List:** split by the two tabs of the website, with the status and the English status. Actions are only in the form, not in the list.
+- **Form:** `ServiceForm.svelte` serves both languages, `ServiceEditor.svelte` holds the state of one record and its „Česky“ and „English“ tabs; English is available after the first save. For a new service the tab is not preselected, because a service under the wrong tab reaches the wrong people.
+- **Buttons:** `RecordActions`, in English too: „Zveřejnit“ saves and publishes in one click. An English text is public only when the Czech one is; the form says so.
+- **Moving to the other tab** is a change in the form; the service goes to the end there and the form says so before saving.
+- **Order** (`/services/order`): arrows and one „Uložit pořadí“ for both tabs; `merge_order` keeps services somebody added or removed meanwhile.
+- **Taking the last service off a tab** warns that visitors will see only a sentence with the phone.
+- **The note above the title** has the hint „Akreditaci uvádějte jen ověřenou a v přesném znění.“ It must stay.
+- **Details** use the "text with lists" profile. A service without details has no „Více o službě“ button on the website.
+- **`LeaveGuard`** asks before leaving with unsaved changes. Only the service form and the order screen use it so far. It does not ask on the way to `/login`, so an expired session or logging out is never blocked.
+- Every English message of the API `services` package is translated in `src/lib/services/service-messages.ts`; a new or reworded one needs its translation there and in its spec.
 
 ## Annual reports
 
@@ -82,7 +97,7 @@ The API `text_html` allowlist of the "Kdo jsme" page (`richtext.SanitizeAboutHTM
 
 ### "Text with lists" profile
 
-The contacts page texts (`richtext.SanitizeListHTML`) allow exactly `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings or quotes: the website gives each text its heading. The editor is `src/lib/tiptap/list-editor.ts` (`RichTextEditor` with `profile="list"`), pinned by `src/lib/tiptap/list-editor.svelte.spec.ts`; `SourceText` needs the same `profile`.
+The contacts page texts and the details of services (`richtext.SanitizeListHTML`) allow exactly `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings or quotes: the website gives each text its heading. The editor is `src/lib/tiptap/list-editor.ts` (`RichTextEditor` with `profile="list"`), pinned by `src/lib/tiptap/list-editor.svelte.spec.ts`; `SourceText` needs the same `profile`.
 
 ## Commands and Git
 

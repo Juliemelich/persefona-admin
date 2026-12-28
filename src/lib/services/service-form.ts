@@ -199,7 +199,7 @@ export function get_translation_note({ status, translations: { en } }: AdminServ
 
 // What the website shows once the last published service of a tab is gone.
 const EMPTY_TAB_TEXT =
-  'V této záložce pak na webu nezůstane žádná služba. Místo nich web ukáže větu, že popis služeb připravujeme, s telefonem a tlačítkem Napsat online.'
+  'V této záložce pak na webu nezůstane žádná služba. Místo karet web ukáže větu, že popis služeb připravujeme, s telefonem a tlačítkem Napsat online.'
 
 export function is_last_in_group(
   service: Pick<AdminService, 'id' | 'group' | 'status'>,
