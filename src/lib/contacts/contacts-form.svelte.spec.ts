@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { UNSTABLE_HTML_MESSAGE } from '$lib/richtext-messages'
 import { ApiValidationError } from '$lib/errors'
 import { WORKING_TEXT_MESSAGE } from '$lib/translation/translation'
 import type { AdminContactsPage, OfficeHours } from '../../types/contacts-page'
@@ -163,6 +164,11 @@ describe('validate_contacts_form', () => {
 describe('translate_contacts_message', () => {
   // Every message of `contactspage/validation.go`; a new one belongs here too.
   it.each([
+    [
+      'directions_html',
+      'The formatting is broken and could not be repaired. Remove the formatting and try again.',
+      UNSTABLE_HTML_MESSAGE,
+    ],
     ['office_note', 'Must not be null.', MESSAGES.not_null],
     ['office_hours[0].day', 'Day must be between 1 and 7.', MESSAGES.day],
     ['office_hours[0].opens_at', 'Time must be in the HH:MM format.', MESSAGES.time],

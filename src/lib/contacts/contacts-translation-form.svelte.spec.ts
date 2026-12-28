@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { UNSTABLE_HTML_MESSAGE } from '$lib/richtext-messages'
 import { TRANSLATION_MESSAGES } from '$lib/translation/translation'
 import { MESSAGES } from './contacts-form'
 import {
@@ -65,6 +66,18 @@ describe('contacts translation form', () => {
       office_note: MESSAGES.too_long(300),
       outreach_html: MESSAGES.too_long(5000),
     })
+  })
+
+  it('explains formatting the API could not repair', () => {
+    const error = new ApiValidationError('Validation failed.', [
+      {
+        field: 'outreach_html',
+        message:
+          'The formatting is broken and could not be repaired. Remove the formatting and try again.',
+      },
+    ])
+
+    expect(get_translation_field_errors(error).outreach_html).toBe(UNSTABLE_HTML_MESSAGE)
   })
 
   it('words the API messages in Czech', () => {

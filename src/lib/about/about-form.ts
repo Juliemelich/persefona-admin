@@ -2,6 +2,7 @@ import type { ApiValidationError } from '$lib/errors'
 import { next_key } from '$lib/repeatable/repeatable'
 import { has_visible_text } from '$lib/articles/reading-minutes'
 import { count_characters } from '$lib/courses/course-form'
+import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
 import { WORKING_TEXT_MESSAGE, has_working_text_marker } from '$lib/translation/translation'
 import type { AboutPageStat, AdminAboutPage } from '../../types/about-page'
 import type { PatchAboutPageRequest } from '../../types/api'
@@ -225,6 +226,7 @@ export function validate_about_form(
 // The API's field messages (`aboutpage/validation.go`), worded in English. The admin never shows
 // them as they are: an unknown one gets its field's general text below.
 const API_MESSAGES: Record<string, string> = {
+  ...RICHTEXT_API_MESSAGES,
   'Text is required.': MESSAGES.text_required,
   'Year is required when there are figures.': MESSAGES.year_required,
   'Value is required.': MESSAGES.value_required,

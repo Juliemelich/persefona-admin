@@ -3,6 +3,7 @@ import { has_visible_text } from '$lib/articles/reading-minutes'
 import { count_characters } from '$lib/courses/course-form'
 import type { ApiValidationError } from '$lib/errors'
 import { next_key } from '$lib/repeatable/repeatable'
+import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
 import { WORKING_TEXT_MESSAGE, has_working_text_marker } from '$lib/translation/translation'
 import type { PatchContactsPageRequest } from '../../types/api'
 import type { AdminContactsPage, OfficeHours } from '../../types/contacts-page'
@@ -203,6 +204,7 @@ export function validate_contacts_form(form: ContactsFormData): ContactsFormErro
 // The API's field messages (`contactspage/validation.go`), worded in English. The admin never shows
 // them as they are: an unknown one gets its field's general text below.
 const API_MESSAGES: Record<string, string> = {
+  ...RICHTEXT_API_MESSAGES,
   'Must not be null.': MESSAGES.not_null,
   'Remove the working text marker before publishing.': WORKING_TEXT_MESSAGE,
   'Day must be between 1 and 7.': MESSAGES.day,
