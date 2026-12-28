@@ -21,6 +21,7 @@
     field,
     label,
     hint,
+    lang,
     items = $bindable(),
     max_items,
     add_label = 'Přidat položku',
@@ -35,6 +36,8 @@
     field: string
     label: string
     hint?: string
+    // Language of the edited texts when it is not Czech, for spell checking and screen readers.
+    lang?: string
     items: Item[]
     max_items: number
     add_label?: string
@@ -113,6 +116,7 @@
             label="{label}, položka {index + 1}"
             hide_label
             autocomplete="off"
+            {lang}
             class="min-w-0 sm:flex-1"
             bind:value={item.value}
             {disabled}

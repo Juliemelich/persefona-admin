@@ -8,12 +8,16 @@
   import Spinner from './Spinner.svelte'
 
   // The buttons under the form of a page or a document. A draft can be published or kept as a draft,
-  // a published record saved or taken off the website; both store the whole form.
+  // a published record saved or taken off the website; both store the whole form. A translation uses
+  // them too, with labels and a note of its own.
   let {
     id,
     status,
     is_new,
     is_dirty,
+    can_save = is_new || is_dirty,
+    labels = RECORD_ACTION_LABELS,
+    note,
     pending,
     progress = null,
     delete_block,
@@ -23,6 +27,10 @@
     status: PublishStatus
     is_new: boolean
     is_dirty: boolean
+    can_save?: boolean
+    labels?: Record<keyof typeof RECORD_ACTION_LABELS, string>
+    // Where the record can be seen now, next to its status.
+    note?: string
     pending: RecordAction | null
     // Of the PDF being sent.
     progress?: UploadProgress | null
@@ -37,7 +45,6 @@
 
   let is_busy = $derived(pending !== null)
   let is_published = $derived(status === 'published')
-  let can_save = $derived(is_new || is_dirty)
   let pending_text = $derived(
     pending === null
       ? ''
@@ -89,7 +96,8 @@
   <div class="flex flex-wrap items-center gap-3">
     <ArticleStatusBadge {status} />
     <p class="leading-6 text-admin-canvas-muted">
-      {is_published ? 'Na webu. Změny se tam ukážou, až je uložíte.' : 'Na webu není vidět.'}
+      {note ??
+        (is_published ? 'Na webu. Změny se tam ukážou, až je uložíte.' : 'Na webu není vidět.')}
     </p>
   </div>
 
@@ -97,7 +105,7 @@
     {#if is_published}
       {@render action_button(
         'save',
-        RECORD_ACTION_LABELS.save_published,
+        labels.save_published,
         'primary',
         !can_save,
         can_save ? undefined : `${id}-save-hint`
@@ -113,7 +121,7 @@
         {#if pending === 'unpublish'}
           <Spinner class="size-4" />
         {/if}
-        {RECORD_ACTION_LABELS.unpublish}
+        {labels.unpublish}
       </Button>
     {:else}
       <Button
@@ -126,11 +134,11 @@
         {#if pending === 'publish'}
           <Spinner class="size-4" />
         {/if}
-        {RECORD_ACTION_LABELS.publish}
+        {labels.publish}
       </Button>
       {@render action_button(
         'save',
-        RECORD_ACTION_LABELS.save_draft,
+        labels.save_draft,
         'secondary',
         !can_save,
         can_save ? undefined : `${id}-save-hint`
@@ -140,7 +148,7 @@
     {#if !is_new}
       {@render action_button(
         'delete',
-        RECORD_ACTION_LABELS.delete,
+        labels.delete,
         'danger',
         delete_block !== '',
         delete_block ? `${id}-delete-block` : undefined
