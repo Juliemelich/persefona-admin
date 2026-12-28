@@ -30,6 +30,18 @@ function make_page(overrides: Partial<AdminAboutPage> = {}): AdminAboutPage {
     photo_alt: '',
     created_at: '2026-01-02T03:04:05Z',
     updated_at: '2026-01-02T03:04:05Z',
+    translations: {
+      en: {
+        status: 'missing',
+        is_outdated: false,
+        text_html: '',
+        stats_labels: [],
+        photo_alt: '',
+        published_at: null,
+        created_at: null,
+        updated_at: null,
+      },
+    },
     ...overrides,
   }
 }

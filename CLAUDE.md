@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the Czech content of the public website. On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. English translations stay out of scope until decided.
+SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far only "Kdo jsme"). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -24,6 +24,17 @@ A report is created with its year only (1990 to the current year) and gets its P
 ## Support years, projects and funders
 
 A support year (2005 to next year, `MIN_SUPPORT_YEAR` and `get_max_support_year` in `src/lib/support/support-messages.ts`) has an intro and an ordered list of projects; the list is edited in the year detail with `OrderList` and saved at once with „Uložit projekty“ (one `PUT` with the full order). Publishing needs saved projects; a published year without projects is not shown on the website, so the list and the detail warn about it. A project may belong to several years; its form (`ProjectForm.svelte`) is shared by `/projects/new` and `/projects/[id]`, dates use `Input type="date"`. A funder used by projects cannot be deleted. The funder logo is uploaded as soon as it is picked; after the pick the page warns, but still uploads, when the logo is narrower than 400 px or its aspect ratio is wider than 6 : 1 or taller than 1 : 2 (it would be small in the 190 × 96 px box of the website); the checks are in `src/lib/support/funder-form.ts`. The preview shows the logo on white and on grey (tokens `--color-admin-preview-light` and `--color-admin-preview-dark`) so transparency is visible. Every English message of the API `support` package is translated in `src/lib/support/support-messages.ts`; a new or reworded message needs its translation there and in `support-messages.spec.ts`.
+
+## English translations
+
+A translated page has the tabs „Česky“ and „English“ (`LanguageTabs`) over two forms that stay mounted, so unsaved edits of one language survive a look at the other. Each language is saved and published on its own. The pattern is `AboutTranslationForm.svelte` with `src/lib/about/about-translation-form.ts`. To translate another section:
+
+1. Add the `translations.en` type (`TranslationState` in `src/types/translation.ts` plus the fields) and the `PUT`, `DELETE`, `publish` and `unpublish` calls.
+2. Build the form from the shared parts: `TranslationStatusBadge`, `SourceText` (the saved Czech original, read-only, at every field) and `src/lib/translation/translation.ts` (actions, confirmations, the `[WORKING DRAFT]` marker, shared API messages). A list also shows the badge in a column.
+3. English inputs and the editor get `lang="en"`. Say what the website does without the translation.
+4. When `is_outdated`, show „Český text se změnil, zkontrolujte překlad.“ and keep „Uložit překlad“ enabled without a change: that save confirms the translation.
+5. Every request returns the whole record, Czech included. Run one at a time and carry unsaved English edits over with a function like `follow_saved_translation`.
+6. Translate the section's own API messages next to its form and list them in its spec. Messages of the API `translation` package belong to `translation.ts` and `translation.spec.ts`.
 
 ## Local ports
 

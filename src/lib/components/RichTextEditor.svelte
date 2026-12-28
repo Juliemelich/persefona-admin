@@ -26,6 +26,7 @@
     profile = 'article',
     value = $bindable(),
     hint,
+    lang,
     error = '',
     onupdate,
     onblur,
@@ -38,6 +39,8 @@
     // Read once when the editor mounts; afterwards the editor owns the content and writes it back.
     value: string
     hint?: string
+    // Language of the edited text when it is not Czech, for spell checking and screen readers.
+    lang?: string
     error?: string
     onupdate?: (html: string) => void
     onblur?: () => void
@@ -94,6 +97,9 @@
       'aria-multiline': 'true',
       'aria-labelledby': label_id,
       class: 'rich-text-editor-content',
+    }
+    if (lang) {
+      attributes.lang = lang
     }
     if (message_id) {
       attributes['aria-describedby'] = message_id

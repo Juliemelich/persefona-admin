@@ -2,9 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminAboutPage } from '../../types/about-page'
 import {
   delete_about_page_photo,
+  delete_about_page_translation,
   get_about_page,
   patch_about_page,
+  publish_about_page_translation,
   put_about_page_photo,
+  put_about_page_translation,
+  unpublish_about_page_translation,
 } from './about-page'
 import { FakeXhr, next_xhr } from './fake_xhr'
 
@@ -24,6 +28,18 @@ const PAGE: AdminAboutPage = {
   photo_alt: '',
   created_at: '2026-01-02T03:04:05Z',
   updated_at: '2026-01-02T03:04:05Z',
+  translations: {
+    en: {
+      status: 'missing',
+      is_outdated: false,
+      text_html: '',
+      stats_labels: [],
+      photo_alt: '',
+      published_at: null,
+      created_at: null,
+      updated_at: null,
+    },
+  },
 }
 
 function json_response(status: number, body: unknown) {
@@ -74,6 +90,30 @@ describe('about page API', () => {
     const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
     expect(url.toString()).toBe('https://api.example.test/v1/admin/about-page/image')
     expect(init.method).toBe('DELETE')
+  })
+})
+
+describe('about page translation API', () => {
+  const REQUEST = { text_html: '<p>Text</p>', stats_labels: [], photo_alt: '' }
+
+  it.each([
+    ['PUT', '', () => put_about_page_translation(REQUEST), JSON.stringify(REQUEST)],
+    ['DELETE', '', () => delete_about_page_translation(), undefined],
+    ['POST', '/publish', () => publish_about_page_translation(), undefined],
+    ['POST', '/unpublish', () => unpublish_about_page_translation(), undefined],
+  ])('sends %s to the English translation%s', async (method, suffix, call, body) => {
+    const fetch_mock = vi.fn().mockResolvedValue(json_response(200, { data: PAGE }))
+    vi.stubGlobal('fetch', fetch_mock)
+
+    await expect(call()).resolves.toEqual({ data: PAGE })
+
+    const [url, init] = fetch_mock.mock.calls[0] as [URL, RequestInit]
+    expect(url.toString()).toBe(
+      `https://api.example.test/v1/admin/about-page/translations/en${suffix}`
+    )
+    expect(init.method).toBe(method)
+    expect(init.body).toBe(body)
+    expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest')
   })
 })
 
