@@ -5,7 +5,10 @@ declare global {
     // interface Error {}
     // interface Locals {}
     // interface PageData {}
-    // interface PageState {}
+    interface PageState {
+      // What could not be finished on the screen the user was sent away from.
+      notice?: { title: string; text: string }
+    }
     // interface Platform {}
   }
 }

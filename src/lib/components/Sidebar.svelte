@@ -7,6 +7,7 @@
     RiCloseLine,
     RiContactsBook2Line,
     RiFilePdf2Line,
+    RiFileTextLine,
     RiFolder3Line,
     RiGraduationCapLine,
     RiInformationLine,
@@ -96,6 +97,12 @@
         <SidebarNavItem href="/annual-reports">
           <RiFilePdf2Line class="size-5 shrink-0" aria-hidden="true" />
           Výroční zprávy
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/documents">
+          <RiFileTextLine class="size-5 shrink-0" aria-hidden="true" />
+          Stránky a dokumenty
         </SidebarNavItem>
       </li>
       <!--

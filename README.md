@@ -74,6 +74,14 @@ fingerprinted assets are cached long-term, while the HTML and `/_app/env.js` are
 - The root `+layout.ts` checks the session on each load unless it has already been ended. Without
   a session it redirects protected routes to `/login`; `/login` with a session redirects to `/`.
 
+## Pages and documents
+
+`/documents` lists text pages and PDF documents together. Each has one form: a document is a PDF, a
+title and the places of the website that link to it, a page adds the lead, the text and its
+attachments. „Zveřejnit“ saves everything and publishes, „Uložit jako koncept“ only saves.
+`/documents/order` changes the order of the links on the website. The API contract is in the
+`persefona-api` README („Pages, documents and placements“), the rules for changes in `CLAUDE.md`.
+
 ## Articles
 
 `/articles` lists drafts and published articles in two separate tables from

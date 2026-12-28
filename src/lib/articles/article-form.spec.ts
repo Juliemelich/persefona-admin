@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiValidationError } from '$lib/errors'
+import { UNSTABLE_HTML_MESSAGE } from '$lib/richtext-messages'
 import {
   get_cover_alt_error,
   get_server_field_errors,
@@ -142,6 +143,18 @@ describe('get_server_field_errors', () => {
     expect(get_server_field_errors(error).cover_image_alt).toBe(
       'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'
     )
+  })
+
+  it('explains formatting the API could not repair', () => {
+    const error = new ApiValidationError('Validation failed.', [
+      {
+        field: 'content_html',
+        message:
+          'The formatting is broken and could not be repaired. Remove the formatting and try again.',
+      },
+    ])
+
+    expect(get_server_field_errors(error).content_html).toBe(UNSTABLE_HTML_MESSAGE)
   })
 
   it('gives an unknown API message its field’s general Czech text', () => {

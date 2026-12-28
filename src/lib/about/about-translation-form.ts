@@ -1,6 +1,7 @@
 import type { ApiValidationError } from '$lib/errors'
 import { has_visible_text } from '$lib/articles/reading-minutes'
 import { count_characters } from '$lib/courses/course-form'
+import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
 import {
   TRANSLATION_MESSAGES,
   has_working_draft_marker,
@@ -162,6 +163,7 @@ export function validate_about_translation(
 }
 
 const API_MESSAGES: Record<string, string> = {
+  ...RICHTEXT_API_MESSAGES,
   'Text is required.': MESSAGES.text_required,
   'Duplicate item.': MESSAGES.label_duplicate,
   'Unknown figure label.': MESSAGES.label_unknown,

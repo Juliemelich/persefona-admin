@@ -21,8 +21,9 @@
 
 <header class="grid gap-3">
   {#if back}
+    <!-- The cast is explained in SidebarNavItem.svelte. -->
     <a
-      href={resolve(back.href)}
+      href={resolve(back.href as '/')}
       class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
     >
       <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
@@ -32,7 +33,7 @@
 
   <div class="flex flex-wrap items-start justify-between gap-5">
     <div class="grid min-w-0 gap-1">
-      <h1 class="text-3xl leading-9.5 font-semibold wrap-break-word">{title}</h1>
+      <h1 class="text-3xl leading-9.5 font-semibold wrap-anywhere">{title}</h1>
       {#if description}
         <p class="leading-6 wrap-break-word text-admin-canvas-muted">{description}</p>
       {/if}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { UNSTABLE_HTML_MESSAGE } from '$lib/richtext-messages'
 import { ApiValidationError } from '$lib/errors'
 import { TRANSLATION_MESSAGES } from '$lib/translation/translation'
 import type { AdminAboutPage, AdminAboutPageTranslation } from '../../types/about-page'
@@ -153,6 +154,11 @@ describe('validate_about_translation', () => {
 
 describe('API messages', () => {
   it.each([
+    [
+      'text_html',
+      'The formatting is broken and could not be repaired. Remove the formatting and try again.',
+      UNSTABLE_HTML_MESSAGE,
+    ],
     ['text_html', 'Text is required.', MESSAGES.text_required],
     ['text_html', 'Field is required.', TRANSLATION_MESSAGES.required],
     ['photo_alt', 'Remove the working text marker before publishing.', TRANSLATION_MESSAGES.marker],

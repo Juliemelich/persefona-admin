@@ -32,7 +32,7 @@
   >
     <RiErrorWarningLine class="size-5" />
   </span>
-  <div class="grid gap-1">
+  <div class="grid min-w-0 gap-1 wrap-anywhere">
     <p class="font-semibold">{title}</p>
     <p>{text}</p>
   </div>
