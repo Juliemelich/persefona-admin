@@ -115,8 +115,8 @@ export function to_linked_item(
 }
 
 // The order chosen here applied to what the list holds now, so saving an order never removes a link
-// somebody added meanwhile, nor brings back one they removed.
-export function merge_order(ordered: LinkedItem[], current: LinkedItem[]) {
+// (or a service) somebody added meanwhile, nor brings back one they removed.
+export function merge_order<T extends { id: string }>(ordered: T[], current: T[]) {
   const by_id = new Map(current.map((item) => [item.id, item]))
   const kept = ordered.flatMap(({ id }) => by_id.get(id) ?? [])
   return [...kept, ...current.filter(({ id }) => !kept.some((item) => item.id === id))]
