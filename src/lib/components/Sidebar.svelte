@@ -10,6 +10,7 @@
     RiFileTextLine,
     RiFolder3Line,
     RiGraduationCapLine,
+    RiHandHeartLine,
     RiInformationLine,
     RiLogoutBoxRLine,
     RiUser3Line,
@@ -79,6 +80,12 @@
         <SidebarNavItem href="/courses">
           <RiGraduationCapLine class="size-5 shrink-0" aria-hidden="true" />
           Kurzy
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/services">
+          <RiHandHeartLine class="size-5 shrink-0" aria-hidden="true" />
+          Služby
         </SidebarNavItem>
       </li>
       <li>

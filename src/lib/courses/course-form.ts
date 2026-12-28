@@ -139,7 +139,7 @@ export const PUBLISH_REQUIRED_MESSAGES: Record<string, string> = {
 }
 
 // Compares two items like the API: letter case and runs of spaces do not make them different.
-function is_same_text(a: string, b: string) {
+export function is_same_text(a: string, b: string) {
   const normalise = (text: string) => text.trim().split(/\s+/).join(' ').toLowerCase()
   return normalise(a) === normalise(b)
 }

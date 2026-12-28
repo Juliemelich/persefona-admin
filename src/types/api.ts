@@ -12,6 +12,7 @@ import type {
   PlacementItemKind,
   PlacementName,
 } from './page'
+import type { AdminService, ServiceGroup, ServiceTexts } from './service'
 import type { Staff } from './staff'
 import type { AdminFunder, AdminProject, AdminSupportYear } from './support'
 
@@ -224,3 +225,14 @@ export type PlacementResponse = ApiResponse<AdminPlacement>
 
 // `PlacementRequest`: the whole placement in the order of the website, each item once.
 export type PutPlacementRequest = { items: { kind: PlacementItemKind; id: string }[] }
+
+export type GetServicesResponse = ApiResponse<AdminService[]>
+
+export type ServiceResponse = ApiResponse<AdminService>
+
+// `HelpServiceRequest` in persefona-api, always the whole service. A draft needs only its title. A
+// service that changes its group goes to the end of the new one.
+export type ServiceRequest = ServiceTexts & { group: ServiceGroup }
+
+// `HelpServiceOrderRequest`: every service of the group in the order of the website, each id once.
+export type PutServiceOrderRequest = { group: ServiceGroup; ids: string[] }
