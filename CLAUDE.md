@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far only "Kdo jsme"). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
+SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far "Kdo jsme" and "Kontakty"). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), the "Kdo jsme" page (text, figures, photo), the "Kontakty" page (office hours, directions, outreach), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -16,6 +16,12 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 - Every mutating request sends `X-Requested-With`; do not build form CSRF tokens.
 - Keep login page accessible without a session; redirect unauthenticated protected routes to `/login`; after successful login show the admin shell.
 - Production origins: `admin.persefona.cz` and `api.persefona.cz`.
+
+## Contacts page
+
+`/contacts` edits the office hours with a note, the directions and the outreach text. Phone numbers, e-mails, the address, the helpline hours and the donation account are in the website code on purpose; the page says so. Two warnings must stay: „Doba linky pomoci se tady nemění.“ at the hours and „Nepište konkrétní místa a časy, kde se scházíte s klienty.“ at the outreach text, in both languages. The hours are a `RepeatableGroup` with `can_move={false}`, because the API sorts them by day and time; a lunch break is two rows of the same day. The API messages are translated in `src/lib/contacts/contacts-form.ts` and `contacts-translation-form.ts`.
+
+"Kdo jsme" and "Kontakty" have no draft: a saved Czech text is public at once, so the API refuses the marker `[PRACOVNÍ TEXT]` in it. The forms check it too (`has_working_text_marker`, `WORKING_TEXT_MESSAGE` in `translation.ts`).
 
 ## Annual reports
 
@@ -57,6 +63,10 @@ The article editor (`src/lib/tiptap/article-editor.ts`) must match this API allo
 ### "Kdo jsme" profile
 
 The API `text_html` allowlist of the "Kdo jsme" page (`richtext.SanitizeAboutHTML`) is a strict subset of the article profile: exactly `p`, `br`, `strong`, `em`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings, lists or quotes (the website sets the text in two columns) and no relative links: the link to the annual reports is a fixed sentence in the website code, not part of the text. The page editor (`src/lib/tiptap/about-editor.ts`, used through `RichTextEditor` with `profile="about"`) offers only Bold, Italic and Link; `src/lib/tiptap/about-editor.svelte.spec.ts` pins it to this subset. Both editor specs share the contract check in `src/lib/tiptap/contract-report.ts`.
+
+### "Text with lists" profile
+
+The contacts page texts (`richtext.SanitizeListHTML`) allow exactly `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, and `a[href]` with only `http`, `https`, and `mailto` schemes. No headings or quotes: the website gives each text its heading. The editor is `src/lib/tiptap/list-editor.ts` (`RichTextEditor` with `profile="list"`), pinned by `src/lib/tiptap/list-editor.svelte.spec.ts`; `SourceText` needs the same `profile`.
 
 ## Commands and Git
 
