@@ -17,7 +17,7 @@ test('stops after one failed refresh and resumes work after signing in again', a
   const requests: string[] = []
   const staff = { id: 1, email: 'editor@example.test', full_name: 'Test Editor' }
   const headers = {
-    'access-control-allow-origin': 'http://localhost:4173',
+    'access-control-allow-origin': 'http://localhost:4283',
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type, x-requested-with',
     'access-control-allow-methods': 'GET, POST',
@@ -75,7 +75,7 @@ test('stops after one failed refresh and resumes work after signing in again', a
     await route.fulfill({ status: 200, headers, json: { data: [] } })
   })
 
-  await page.goto('http://localhost:4173/articles')
+  await page.goto('http://localhost:4283/articles')
   await expect.poll(() => requests.length).toBeGreaterThanOrEqual(2)
   await expect(page).toHaveURL(/\/login$/, { timeout: 3000 })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Přihlášení do administrace')
