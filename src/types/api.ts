@@ -1,6 +1,7 @@
 import type { AboutPageStat, AboutPageStatLabel, AdminAboutPage } from './about-page'
 import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
+import type { AdminContactsPage, OfficeHours } from './contacts-page'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { Staff } from './staff'
 import type { AdminFunder, AdminProject, AdminSupportYear } from './support'
@@ -111,6 +112,29 @@ export type PutAboutPageTranslationRequest = {
 
 // Every change of a translation returns the whole page.
 export type AboutPageTranslationResponse = ApiResponse<AdminAboutPage>
+
+export type GetContactsPageResponse = ApiResponse<AdminContactsPage>
+
+// `ContactsPageRequest` in persefona-api. A missing field is kept, an empty one clears the part;
+// `null` is refused. `office_hours` is always sent whole and replaces the stored list.
+export type PatchContactsPageRequest = {
+  office_hours?: OfficeHours[]
+  office_note?: string
+  directions_html?: string
+  outreach_html?: string
+}
+
+export type PatchContactsPageResponse = ApiResponse<AdminContactsPage>
+
+// Always the whole translation; an empty text is stored as not translated.
+export type PutContactsPageTranslationRequest = {
+  office_note: string
+  directions_html: string
+  outreach_html: string
+}
+
+// Every change of a translation returns the whole page.
+export type ContactsPageTranslationResponse = ApiResponse<AdminContactsPage>
 
 export type GetAnnualReportsResponse = ApiResponse<AdminAnnualReport[]>
 
