@@ -6,6 +6,7 @@ import {
   post_document,
   publish_document,
   put_document_file,
+  unpublish_document,
 } from '$lib/api/documents'
 import {
   delete_page,
@@ -17,7 +18,7 @@ import {
   put_page_placements,
   unpublish_page,
 } from '$lib/api/pages'
-import { ApiValidationError } from '$lib/errors'
+import { ApiError, ApiValidationError } from '$lib/errors'
 import { toast } from '$lib/toast.svelte'
 import '../../../../app.css'
 import type { AdminDocument, AdminPage } from '../../../../types/page'
@@ -40,6 +41,7 @@ vi.mock('$lib/api/documents', () => ({
   put_document: vi.fn(),
   put_document_file: vi.fn(),
   publish_document: vi.fn(),
+  unpublish_document: vi.fn(),
 }))
 vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('$env/dynamic/public', () => ({
@@ -91,9 +93,15 @@ function mock_library() {
   })
 }
 
-async function render_page(page = make_page()) {
+// `library` null stands for a list that cannot be loaded.
+async function render_page(page = make_page(), library?: AdminDocument[] | null) {
   vi.mocked(get_page).mockResolvedValue({ data: page })
   mock_library()
+  if (library === null) {
+    vi.mocked(get_documents).mockRejectedValue(new TypeError('Failed to fetch'))
+  } else if (library) {
+    vi.mocked(get_documents).mockResolvedValue({ data: library })
+  }
   const screen = await render(Page, { params: { id: '3' } } as never)
   await expect.element(screen.getByLabelText('Perex')).toBeVisible()
   return screen
@@ -233,6 +241,134 @@ describe('text page detail', () => {
     await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
     await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toHaveFocus()
+  })
+
+  describe('taking the attachments off the website with the page', () => {
+    const here = { id: '3', title: 'Stížnosti', status: 'published' as const }
+    const own = {
+      ...make_document('7', 'Formulář'),
+      used_in: { pages: [here], placements: [] },
+    }
+    const shared: AdminDocument = {
+      ...make_document('8', 'Leták'),
+      used_in: { pages: [here, { ...here, id: '4', title: 'Standardy' }], placements: ['legal'] },
+    }
+    const page = make_page({ ...PUBLISHED, documents: [own, shared] })
+    const draft_page = make_page({ documents: [own, shared] })
+
+    async function open_dialog(library: AdminDocument[] | null = [own, shared]) {
+      vi.mocked(unpublish_page).mockResolvedValue({ data: draft_page })
+      const screen = await render_page(page, library)
+      await screen.getByRole('button', { name: 'Stáhnout z webu' }).click()
+      const dialog = screen.getByRole('dialog', { name: 'Stáhnout stránku z webu' })
+      await expect.element(dialog).toBeVisible()
+      const option = dialog.getByRole('checkbox', { name: 'Stáhnout z webu i přílohy' })
+      const confirm = () => dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
+      return { screen, dialog, option, confirm }
+    }
+
+    it('is ticked, names both groups and leaves the ones used elsewhere', async () => {
+      vi.mocked(unpublish_document).mockResolvedValue({ data: { ...own, status: 'draft' } })
+      const { screen, dialog, option, confirm } = await open_dialog()
+      await expect.element(option).toBeChecked()
+      await expect.element(option).toHaveAccessibleDescription('„Formulář“')
+      await expect
+        .element(dialog)
+        .toHaveTextContent('„Leták“ (Dokumenty v patičce, stránka „Standardy“)')
+      await confirm()
+
+      await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toHaveFocus()
+      expect(vi.mocked(unpublish_document).mock.calls).toEqual([['7']])
+      expect(toast_texts()).toEqual(['Stránka i její přílohy byly staženy z webu.'])
+
+      // Publishing the page again brings its attachment back too.
+      vi.mocked(publish_document).mockResolvedValue({ data: own })
+      vi.mocked(publish_page).mockResolvedValue({ data: page })
+      await screen.getByRole('button', { name: 'Zveřejnit' }).click()
+      await vi.waitFor(() => expect(publish_page).toHaveBeenCalled())
+      expect(vi.mocked(publish_document).mock.calls).toEqual([['7']])
+    })
+
+    it('leaves every attachment when it is unticked', async () => {
+      const { screen, option, confirm } = await open_dialog()
+      await option.click()
+      await confirm()
+      await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toHaveFocus()
+      expect(unpublish_document).not.toHaveBeenCalled()
+      expect(toast_texts()).toEqual(['Stránka byla stažena z webu.'])
+    })
+
+    it('changes nothing when the dialog is cancelled', async () => {
+      const { dialog } = await open_dialog()
+      await dialog.getByRole('button', { name: 'Zrušit' }).click()
+      await expect.element(dialog).not.toBeInTheDocument()
+      expect(unpublish_page).not.toHaveBeenCalled()
+      expect(unpublish_document).not.toHaveBeenCalled()
+    })
+
+    it('is not offered when every attachment is used elsewhere', async () => {
+      const { dialog, option } = await open_dialog([
+        { ...own, used_in: { ...own.used_in, placements: ['education'] } },
+        shared,
+      ])
+      await expect.element(dialog).toHaveTextContent('„Formulář“ (Vzdělávání)')
+      await expect.element(option).not.toBeInTheDocument()
+    })
+
+    it('leaves an attachment that started to be used elsewhere meanwhile', async () => {
+      const { screen, confirm } = await open_dialog()
+      vi.mocked(get_documents).mockResolvedValue({
+        data: [{ ...own, used_in: { ...own.used_in, placements: ['education'] } }, shared],
+      })
+      await confirm()
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('Mezitím se začaly používat i jinde: „Formulář“.')
+      expect(unpublish_document).not.toHaveBeenCalled()
+    })
+
+    it('touches no attachment when the page itself stays on the website', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { screen, confirm } = await open_dialog()
+      vi.mocked(unpublish_page).mockRejectedValue(new TypeError('Failed to fetch'))
+      await confirm()
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('Stránku se nepodařilo stáhnout z webu')
+      expect(unpublish_document).not.toHaveBeenCalled()
+    })
+
+    it('says which attachment stayed public when it could not be taken down', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(unpublish_document).mockRejectedValue(new TypeError('Failed to fetch'))
+      const { screen, confirm } = await open_dialog()
+      await confirm()
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('Stránka už na webu není. Nepodařilo se stáhnout: „Formulář“.')
+      await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeEnabled()
+    })
+
+    it('takes an attachment somebody else already took down as done', async () => {
+      vi.mocked(unpublish_document).mockRejectedValue(
+        new ApiError('Document is not published.', 409)
+      )
+      const { confirm } = await open_dialog()
+      await confirm()
+      await vi.waitFor(() =>
+        expect(toast_texts()).toEqual(['Stránka i její přílohy byly staženy z webu.'])
+      )
+    })
+
+    it('leaves the attachments and says so when their use is not known', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { dialog, option, confirm } = await open_dialog(null)
+      await expect.element(dialog).toHaveTextContent('Nepodařilo se zjistit, kde všude')
+      await expect.element(option).not.toBeInTheDocument()
+      await confirm()
+      await vi.waitFor(() => expect(unpublish_page).toHaveBeenCalled())
+      expect(unpublish_document).not.toHaveBeenCalled()
+    })
   })
 
   it('does not open the page about recognising violence until the website shows it', async () => {

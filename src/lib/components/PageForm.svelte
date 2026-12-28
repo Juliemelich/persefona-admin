@@ -25,7 +25,12 @@
     get_page_field_errors,
     get_placements_error,
   } from '$lib/pages/page-messages'
-  import { has_same_placements, sort_placements } from '$lib/pages/placements'
+  import {
+    has_same_placements,
+    join_list,
+    sort_placements,
+    split_attachments,
+  } from '$lib/pages/placements'
   import type { RecordAction } from '$lib/pages/record-actions'
   import {
     AttachmentError,
@@ -35,9 +40,10 @@
     validate_attachments,
     type Attachment,
   } from '$lib/pages/save-page'
+  import { unpublish_attachments } from '$lib/pages/unpublish-attachments'
   import { create_article_editor } from '$lib/tiptap/article-editor'
   import { toast } from '$lib/toast.svelte'
-  import type { AdminDocument, AdminPage, PlacementName } from '../../types/page'
+  import type { AdminDocument, AdminPage, PlacementName, PublishStatus } from '../../types/page'
   import Alert from './Alert.svelte'
   import AttachmentsEditor from './AttachmentsEditor.svelte'
   import Card from './Card.svelte'
@@ -255,6 +261,36 @@
       : ' Stránka na webu není. Zůstala uložená jako koncept a můžete pokračovat tady.'
   }
 
+  // Only after the page itself is down, so a failure never leaves a page without its attachments.
+  async function take_down(page: AdminPage, agreed: AdminDocument[]) {
+    const { unpublished, kept, failed, error } = await unpublish_attachments(page, agreed)
+    const to_draft = <T extends { status: PublishStatus }>(item: T, id: string | null): T =>
+      id !== null && unpublished.includes(id) ? { ...item, status: 'draft' } : item
+    stored = { ...page, documents: page.documents.map((item) => to_draft(item, item.id)) }
+    // Publishing the page again publishes its drafts, so the rows must know they are drafts now.
+    attachments = attachments.map((item) => to_draft(item, item.document_id))
+    load_library()
+    if (kept.length === 0 && failed.length === 0) {
+      return true
+    }
+    const name = (titles: string[]) => join_list(titles.map((title) => `„${title}“`))
+    if (error) {
+      console.error(error)
+    }
+    failure = {
+      title: 'Některé přílohy zůstaly na webu',
+      text: [
+        'Stránka už na webu není.',
+        failed.length > 0 &&
+          `Nepodařilo se stáhnout: ${name(failed)}. ${get_page_error_message(error)} Přílohu stáhnete v jejím vlastním formuláři.`,
+        kept.length > 0 && `Mezitím se začaly používat i jinde: ${name(kept)}.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    }
+    return false
+  }
+
   async function handle_action(action: RecordAction) {
     if (pending !== null) {
       return false
@@ -263,7 +299,11 @@
     if (action === 'save' || action === 'publish') {
       return save(action === 'publish')
     }
-    const request = stored && get_page_confirmation(action, stored)
+    if (action === 'unpublish' && stored?.documents.length && library_state !== 'ok') {
+      await load_library()
+    }
+    const known_library = library_state === 'ok' ? library : null
+    const request = stored && get_page_confirmation(action, stored, known_library)
     if (!request || !(await confirmation.ask(request)) || pending !== null || stored === null) {
       return false
     }
@@ -276,8 +316,18 @@
         await goto(resolve('/documents'))
         return true
       }
+      // The attachments named in the dialog, unless their checkbox was unticked.
+      const agreed =
+        request.option && confirmation.is_option_checked && known_library
+          ? split_attachments(stored, known_library).removable
+          : []
       stored = (await unpublish_page(stored.id)).data
-      toast.success('Stránka byla stažena z webu.')
+      const are_all_down = agreed.length === 0 || (await take_down(stored, agreed))
+      toast.success(
+        agreed.length > 0 && are_all_down
+          ? 'Stránka i její přílohy byly staženy z webu.'
+          : 'Stránka byla stažena z webu.'
+      )
       await onsaved(stored)
     } catch (error) {
       console.error(error)

@@ -1,4 +1,6 @@
 import type {
+  AdminDocument,
+  AdminPage,
   AdminPlacementItem,
   DocumentUsage,
   PlacementItemKind,
@@ -58,6 +60,33 @@ export function describe_disappearance(usage: DocumentUsage) {
     ...usage.pages.map(({ title }) => `z příloh stránky „${title}“`),
   ]
   return places.length === 0 ? '' : `Zmizí ${join_list(places)}.`
+}
+
+// The attachments of a page that are on the website: `removable` belong to this page only, `kept`
+// are linked from somewhere else too, so they stay when the page goes. A draft page counts as well:
+// its attachment would be missing once somebody publishes it.
+export function split_attachments(
+  page: Pick<AdminPage, 'id' | 'documents'>,
+  library: AdminDocument[]
+) {
+  const published = page.documents
+    .map(({ id }) => library.find((document) => document.id === id))
+    .filter((document) => document?.status === 'published') as AdminDocument[]
+  const is_used_elsewhere = ({ used_in }: AdminDocument) =>
+    used_in.placements.length > 0 || used_in.pages.some(({ id }) => id !== page.id)
+  return {
+    removable: published.filter((document) => !is_used_elsewhere(document)),
+    kept: published.filter(is_used_elsewhere),
+  }
+}
+
+// „Leták“ (Vzdělávání, stránka „Stížnosti“)
+export function describe_other_use({ title, used_in }: AdminDocument, page_id: string) {
+  const places = [
+    ...used_in.placements.map((placement) => PLACEMENT_TEXTS[placement].title),
+    ...used_in.pages.filter(({ id }) => id !== page_id).map((page) => `stránka „${page.title}“`),
+  ]
+  return `„${title}“ (${places.join(', ')})`
 }
 
 // `maxPageDocuments` in persefona-api `internal/pages`.

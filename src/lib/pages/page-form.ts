@@ -1,9 +1,9 @@
 import { get_reading_words, has_visible_text } from '$lib/articles/reading-minutes'
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import type { PageRequest } from '../../types/api'
-import type { AdminPage, AdminPageMinimal } from '../../types/page'
+import type { AdminDocument, AdminPage, AdminPageMinimal } from '../../types/page'
 import { PAGE_MARKER_MESSAGE, has_any_marker } from './page-messages'
-import { describe_disappearance } from './placements'
+import { describe_disappearance, describe_other_use, split_attachments } from './placements'
 import { RECORD_ACTION_LABELS, type RecordAction } from './record-actions'
 
 // The limits of persefona-api `internal/pages`, counted in characters.
@@ -117,16 +117,52 @@ export function get_page_delete_block({
   return placements.length > 0 ? 'Smazat půjde, až zrušíte zaškrtnutí všech míst a uložíte to.' : ''
 }
 
+function describe_attachments(
+  page: Pick<AdminPage, 'id' | 'documents'>,
+  library: AdminDocument[] | null
+): Pick<ConfirmationRequest, 'option' | 'note'> {
+  if (library === null) {
+    const published = page.documents.filter(({ status }) => status === 'published')
+    return published.length === 0
+      ? {}
+      : {
+          note: {
+            text: 'Nepodařilo se zjistit, kde všude se přílohy používají, proto zůstanou na webu. Stáhnout je můžete zvlášť:',
+            items: published.map(({ title }) => `„${title}“`),
+          },
+        }
+  }
+  const { removable, kept } = split_attachments(page, library)
+  return {
+    ...(removable.length > 0 && {
+      option: {
+        label: 'Stáhnout z webu i přílohy',
+        items: removable.map(({ title }) => `„${title}“`),
+      },
+    }),
+    ...(kept.length > 0 && {
+      note: {
+        text: 'Na webu zůstanou přílohy, které se používají i jinde:',
+        items: kept.map((document) => describe_other_use(document, page.id)),
+      },
+    }),
+  }
+}
+
+// `library` says where the attachments are used; null when it could not be loaded, and they stay on
+// the website then.
 export function get_page_confirmation(
   action: RecordAction,
-  page: Pick<AdminPage, 'title' | 'placements' | 'documents'>
+  page: Pick<AdminPage, 'id' | 'title' | 'placements' | 'documents'>,
+  library: AdminDocument[] | null
 ): ConfirmationRequest | null {
   if (action === 'unpublish') {
     const disappearance = describe_disappearance({ pages: [], placements: page.placements })
     return {
       title: 'Stáhnout stránku z webu',
-      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Její adresa přestane fungovat. Stránka se vrátí mezi koncepty.${page.documents.some(({ status }) => status === 'published') ? ' PDF z jejích příloh zůstanou veřejná, dokud je nestáhnete zvlášť.' : ''}`,
+      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Její adresa přestane fungovat. Stránka se vrátí mezi koncepty.`,
       confirm_label: RECORD_ACTION_LABELS.unpublish,
+      ...describe_attachments(page, library),
     }
   }
   if (action === 'delete') {

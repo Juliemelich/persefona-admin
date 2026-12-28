@@ -101,11 +101,11 @@ describe('page form', () => {
 
   it('names the places a page or a document disappears from', () => {
     expect(
-      get_page_confirmation('unpublish', {
-        title: 'Stížnosti',
-        placements: ['legal', 'help_anger'],
-        documents: [],
-      })?.text
+      get_page_confirmation(
+        'unpublish',
+        { id: '3', title: 'Stížnosti', placements: ['legal', 'help_anger'], documents: [] },
+        []
+      )?.text
     ).toContain('Zmizí ze seznamu Dokumenty v patičce a ze stránky Jak pomáháme (zvládání vzteku).')
     expect(
       get_document_confirmation('unpublish', {
