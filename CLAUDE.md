@@ -33,12 +33,18 @@ A support year (2005 to next year, `MIN_SUPPORT_YEAR` and `get_max_support_year`
 
 ## Pages, documents and placements
 
-- **Pages** (`/pages`, `PageForm.svelte`) use the article editor and its HTML contract. A draft needs only a title; publishing needs the lead and the text and is offered only once the texts are saved. The form compares texts in the editor's own serialization, as "Kdo jsme" does. An H3 before any H2 shows a warning. „Platí od“ is only shown on the website, it schedules nothing.
-- **System pages** (`system_key`: `privacy`, `recognise_violence`) keep their address and cannot be deleted; `SYSTEM_PAGE_NOTES` says what the website does with them. The website shows `recognise_violence` at `/jak-poznam-nasili`, see `get_page_path`. Once the website shows its text, change the note.
-- **Documents** (`/documents`) follow annual reports: created by title and language, the PDF uploaded as soon as it is picked, „Otevřít PDF“ through the staff route. The checklist must stay, including the line that the server does not read the PDF: neither personal data nor the working text marker in it is found.
-- **Placements** (`/placements`) are three separate lists (`legal`, `help`, `education`), each saved with one `PUT`. The attachments of a page use the same `LinkedItemsEditor`. A page and a document may share an id, so rows are keyed by kind and id. Drafts are marked as not shown on the website.
-- A used page or document cannot be deleted; taking it off the website names every place it disappears from (`describe_disappearance`).
-- The lists only link to the details: what blocks publishing or deleting is explained there.
+One menu item, „Stránky a dokumenty“, one form per record. Editors must never have to visit a second screen to get a document or a page to the website; keep it that way when adding fields.
+
+- **List** (`/documents`): pages and documents together, with their places and status. The order of the links on the website is on its own screen, `/documents/order`, with one „Uložit pořadí“; `merge_order` keeps links somebody added or removed meanwhile. Moving works with arrows of 44 px by touch and by keyboard.
+- **Forms:** `DocumentForm.svelte` (`/documents/files/…`) and `PageForm.svelte` (`/documents/pages/…`). Places are checkboxes (`PlacementFields`), sent as the whole set with `PUT …/{id}/placements`; a new link goes to the end. Rare fields (language, „Platí od“) are under „Další možnosti“ (`MoreOptions`).
+- **Buttons** (`RecordActions`): „Zveřejnit“ and „Uložit jako koncept“, on a published record „Uložit změny“ and „Stáhnout z webu“. Both save the whole form first. Publishing without any place is allowed with a warning. A replaced PDF reaches the website only with „Uložit změny“.
+- **Saving** (`src/lib/pages/save-document.ts`, `save-page.ts`) is a sequence of requests: texts, files and attachments, places, publishing last. A failed step keeps what is stored and what is typed, and saving again continues without creating duplicates. Any new step must keep both rules.
+- **Attachments** (`AttachmentsEditor`): a new PDF or one from the library. Publishing a page publishes its draft attachments too; on a page that is already published only the PDFs added now are published, never a document somebody took off the website.
+- **The article editor and its HTML contract** apply to the text of a page. The form compares texts in the editor's own serialization, as "Kdo jsme" does. An H3 before any H2 shows a warning. „Platí od“ is only shown on the website, it schedules nothing.
+- **System pages** (`system_key`: `privacy`, `recognise_violence`) keep their address and cannot be deleted; `SYSTEM_PAGE_NOTES` says what the website does with them. `recognise_violence` is hidden in the whole admin (`is_hidden_page`), because the website does not show its text yet. Task 15 removes that and changes the note.
+- **`PdfChecklist` must stay,** including the line that the server does not read the PDF: neither personal data nor the working text marker in it is found.
+- A document that is placed or attached, and a page that is placed, cannot be deleted; the form says what to do first. Taking a record off the website names every place it disappears from (`describe_disappearance`).
+- A page and a document may share an id, so rows are keyed by kind and id.
 - Every English message of the API `pages` package is translated in `src/lib/pages/page-messages.ts`; a new or reworded one needs its translation there and in `page-messages.spec.ts`. The message about broken formatting is shared by every form with an editor (`src/lib/richtext-messages.ts`).
 
 ## English translations
