@@ -15,6 +15,7 @@
   } from 'svelte-remixicon'
   import { create_about_editor } from '$lib/tiptap/about-editor'
   import { create_article_editor } from '$lib/tiptap/article-editor'
+  import { create_list_editor } from '$lib/tiptap/list-editor'
   import { is_allowed_link_href } from '$lib/tiptap/links'
   import Button from './Button.svelte'
   import Input from './Input.svelte'
@@ -34,8 +35,8 @@
     id: string
     label: string
     // The HTML contract profile, read once when the editor mounts. `about` offers only bold, italic
-    // and links, which is all the "Kdo jsme" text may hold.
-    profile?: 'article' | 'about'
+    // and links, which is all the "Kdo jsme" text may hold; `list` adds lists and line breaks.
+    profile?: 'article' | 'about' | 'list'
     // Read once when the editor mounts; afterwards the editor owns the content and writes it back.
     value: string
     hint?: string
@@ -45,6 +46,12 @@
     onupdate?: (html: string) => void
     onblur?: () => void
   } = $props()
+
+  const EDITORS = {
+    article: create_article_editor,
+    about: create_about_editor,
+    list: create_list_editor,
+  }
 
   const EMPTY_STATE = {
     block: 'paragraph' as 'paragraph' | 'h2' | 'h3' | 'other',
@@ -172,8 +179,7 @@
   }
 
   onMount(() => {
-    const create_editor = profile === 'about' ? create_about_editor : create_article_editor
-    const instance = create_editor({
+    const instance = EDITORS[profile]({
       element: element!,
       content: value,
       editorProps: { attributes: get_editor_attributes() },
@@ -268,7 +274,7 @@
         <span class="mx-1 h-6 w-px bg-admin-surface-border" aria-hidden="true"></span>
       {/if}
 
-      {#if editor && profile === 'article'}
+      {#if editor && profile !== 'about'}
         <RichTextEditorButton
           label="Odrážkový seznam"
           active={active.bullet_list}
@@ -283,13 +289,15 @@
         >
           <RiListOrdered class="size-5" />
         </RichTextEditorButton>
-        <RichTextEditorButton
-          label="Citace"
-          active={active.blockquote}
-          onclick={() => editor!.chain().focus().toggleBlockquote().run()}
-        >
-          <RiDoubleQuotesL class="size-5" />
-        </RichTextEditorButton>
+        {#if profile === 'article'}
+          <RichTextEditorButton
+            label="Citace"
+            active={active.blockquote}
+            onclick={() => editor!.chain().focus().toggleBlockquote().run()}
+          >
+            <RiDoubleQuotesL class="size-5" />
+          </RichTextEditorButton>
+        {/if}
         <RichTextEditorButton
           label="Zalomení řádku (Shift+Enter)"
           onclick={() => editor!.chain().focus().setHardBreak().run()}
