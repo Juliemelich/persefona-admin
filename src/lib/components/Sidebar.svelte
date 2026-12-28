@@ -6,10 +6,13 @@
     RiCalendar2Line,
     RiCloseLine,
     RiContactsBook2Line,
+    RiFileList3Line,
     RiFilePdf2Line,
+    RiFileTextLine,
     RiFolder3Line,
     RiGraduationCapLine,
     RiInformationLine,
+    RiLinksLine,
     RiLogoutBoxRLine,
     RiUser3Line,
   } from 'svelte-remixicon'
@@ -99,9 +102,37 @@
         </SidebarNavItem>
       </li>
       <!--
-        A labelled group of three related screens. The heading is plain text, not a link: there is
+        Labelled groups of three related screens. The heading is plain text, not a link: there is
         no page for the whole section.
       -->
+      <li class="mt-3 grid gap-1">
+        <p
+          id="sidebar-pages-heading"
+          class="px-3 pb-1 text-sm leading-5 font-semibold text-admin-canvas-muted"
+        >
+          Stránky a dokumenty
+        </p>
+        <ul class="grid gap-1" aria-labelledby="sidebar-pages-heading">
+          <li>
+            <SidebarNavItem href="/pages">
+              <RiFileTextLine class="size-5 shrink-0" aria-hidden="true" />
+              Stránky
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/documents">
+              <RiFileList3Line class="size-5 shrink-0" aria-hidden="true" />
+              Dokumenty
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/placements">
+              <RiLinksLine class="size-5 shrink-0" aria-hidden="true" />
+              Umístění
+            </SidebarNavItem>
+          </li>
+        </ul>
+      </li>
       <li class="mt-3 grid gap-1">
         <p
           id="sidebar-support-heading"

@@ -3,6 +3,14 @@ import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminContactsPage, OfficeHours } from './contacts-page'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
+import type {
+  AdminDocument,
+  AdminPage,
+  AdminPageMinimal,
+  AdminPlacement,
+  DocumentLanguage,
+  PlacementItemKind,
+} from './page'
 import type { Staff } from './staff'
 import type { AdminFunder, AdminProject, AdminSupportYear } from './support'
 
@@ -183,3 +191,31 @@ export type SupportYearRequest = { year?: number; intro?: string }
 
 // `SupportYearProjectsRequest`: the whole list of the year in the website's order, each id once.
 export type PutSupportYearProjectsRequest = { project_ids: string[] }
+
+export type GetPagesResponse = ApiResponse<AdminPageMinimal[]>
+
+export type PageResponse = ApiResponse<AdminPage>
+
+// `PageRequest` in persefona-api, always the whole page. A draft needs only its title. The slug
+// follows the title until the first publication.
+export type PageRequest = {
+  title: string
+  lead: string
+  content_html: string
+  effective_on: string | null
+}
+
+// `PageDocumentsRequest`: every attachment in the order of the website, each id once.
+export type PutPageDocumentsRequest = { document_ids: string[] }
+
+export type GetDocumentsResponse = ApiResponse<AdminDocument[]>
+
+export type DocumentResponse = ApiResponse<AdminDocument>
+
+// `DocumentRequest` in persefona-api. The PDF has its own endpoint.
+export type DocumentRequest = { title: string; language: DocumentLanguage }
+
+export type PlacementResponse = ApiResponse<AdminPlacement>
+
+// `PlacementRequest`: the whole placement in the order of the website, each item once.
+export type PutPlacementRequest = { items: { kind: PlacementItemKind; id: string }[] }
