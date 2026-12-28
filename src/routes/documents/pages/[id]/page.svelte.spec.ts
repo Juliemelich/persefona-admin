@@ -371,11 +371,13 @@ describe('text page detail', () => {
     })
   })
 
-  it('does not open the page about recognising violence until the website shows it', async () => {
-    vi.mocked(get_page).mockResolvedValue({ data: make_page({ system_key: 'recognise_violence' }) })
-    mock_library()
-    const screen = await render(Page, { params: { id: '2' } } as never)
-    await expect.element(screen.getByRole('alert')).toHaveTextContent('Stránka nebyla nalezena.')
+  it('opens the page about recognising violence with its own address and without deleting', async () => {
+    const screen = await render_page(
+      make_page({ system_key: 'recognise_violence', slug: 'jak-poznam-nasili' })
+    )
+    await expect.element(screen.getByText('/jak-poznam-nasili', { exact: true })).toBeVisible()
+    await expect.element(screen.getByText(/krátkou větu s linkou pomoci/)).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Smazat' })).toBeDisabled()
   })
 
   it('does not offer to delete a page the website needs', async () => {

@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('pages and documents', () => {
-  it('lists both by title with their kind and places, without the hidden page', async () => {
+  it('lists both by title with their kind and places', async () => {
     vi.mocked(get_pages).mockResolvedValue({
       data: [
         { ...RECORD, id: '3', system_key: null, title: 'Stížnosti', placements: ['legal'] },
@@ -48,9 +48,10 @@ describe('pages and documents', () => {
       .elements()
       .slice(1)
       .map((row) => row.textContent?.replace(/\s+/g, ' '))
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(3)
     expect(rows[0]).toMatch(/Čestné.*PDF, 245,8 kB.*zvládání vzteku.*Příloha stránky Stížnosti/)
-    expect(rows[1]).toMatch(/Stížnosti.*Stránka.*Dokumenty v patičce/)
+    expect(rows[1]).toMatch(/Jak.*Stránka.*Nikde/)
+    expect(rows[2]).toMatch(/Stížnosti.*Stránka.*Dokumenty v patičce/)
     await expect
       .element(screen.getByRole('link', { name: 'Čestné prohlášení' }))
       .toHaveAttribute('href', '/documents/files/3')
