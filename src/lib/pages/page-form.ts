@@ -153,7 +153,7 @@ function describe_attachments(
 // the website then.
 export function get_page_confirmation(
   action: RecordAction,
-  page: Pick<AdminPage, 'id' | 'title' | 'placements' | 'documents'>,
+  page: Pick<AdminPage, 'id' | 'title' | 'status' | 'placements' | 'documents'>,
   library: AdminDocument[] | null
 ): ConfirmationRequest | null {
   if (action === 'unpublish') {
@@ -168,8 +168,9 @@ export function get_page_confirmation(
   if (action === 'delete') {
     return {
       title: 'Smazat stránku',
-      text: `Smazat stránku „${page.title}“? Zmizí z administrace i z webu a nepůjde obnovit.${page.documents.length > 0 ? ' Její přílohy zůstanou jako samostatné dokumenty.' : ''}`,
+      text: `Smazat stránku „${page.title}“? Zmizí z administrace i z webu a nepůjde obnovit.${page.documents.length > 0 ? ' Její přílohy zůstanou v administraci jako samostatné dokumenty.' : ''}`,
       confirm_label: RECORD_ACTION_LABELS.delete,
+      ...(page.status === 'published' && describe_attachments(page, library)),
     }
   }
   return null

@@ -25,12 +25,7 @@
     get_page_field_errors,
     get_placements_error,
   } from '$lib/pages/page-messages'
-  import {
-    has_same_placements,
-    join_list,
-    sort_placements,
-    split_attachments,
-  } from '$lib/pages/placements'
+  import { has_same_placements, sort_placements, split_attachments } from '$lib/pages/placements'
   import type { RecordAction } from '$lib/pages/record-actions'
   import {
     AttachmentError,
@@ -40,7 +35,10 @@
     validate_attachments,
     type Attachment,
   } from '$lib/pages/save-page'
-  import { unpublish_attachments } from '$lib/pages/unpublish-attachments'
+  import {
+    describe_left_attachments,
+    unpublish_attachments,
+  } from '$lib/pages/unpublish-attachments'
   import { create_article_editor } from '$lib/tiptap/article-editor'
   import { toast } from '$lib/toast.svelte'
   import type { AdminDocument, AdminPage, PlacementName, PublishStatus } from '../../types/page'
@@ -263,32 +261,35 @@
 
   // Only after the page itself is down, so a failure never leaves a page without its attachments.
   async function take_down(page: AdminPage, agreed: AdminDocument[]) {
-    const { unpublished, kept, failed, error } = await unpublish_attachments(page, agreed)
+    const result = await unpublish_attachments(page, agreed)
     const to_draft = <T extends { status: PublishStatus }>(item: T, id: string | null): T =>
-      id !== null && unpublished.includes(id) ? { ...item, status: 'draft' } : item
+      id !== null && result.unpublished.includes(id) ? { ...item, status: 'draft' } : item
     stored = { ...page, documents: page.documents.map((item) => to_draft(item, item.id)) }
     // Publishing the page again publishes its drafts, so the rows must know they are drafts now.
     attachments = attachments.map((item) => to_draft(item, item.document_id))
     load_library()
-    if (kept.length === 0 && failed.length === 0) {
-      return true
+    if (result.error) {
+      console.error(result.error)
     }
-    const name = (titles: string[]) => join_list(titles.map((title) => `„${title}“`))
-    if (error) {
-      console.error(error)
+    failure = describe_left_attachments(result, 'Stránka už na webu není.')
+    return failure === null
+  }
+
+  // The form of a deleted page is gone, so the list says what is left on the website.
+  async function finish_delete(page: AdminPage, agreed: AdminDocument[]) {
+    const result = agreed.length > 0 ? await unpublish_attachments(page, agreed) : null
+    if (result?.error) {
+      console.error(result.error)
     }
-    failure = {
-      title: 'Některé přílohy zůstaly na webu',
-      text: [
-        'Stránka už na webu není.',
-        failed.length > 0 &&
-          `Nepodařilo se stáhnout: ${name(failed)}. ${get_page_error_message(error)} Přílohu stáhnete v jejím vlastním formuláři.`,
-        kept.length > 0 && `Mezitím se začaly používat i jinde: ${name(kept)}.`,
-      ]
-        .filter(Boolean)
-        .join(' '),
-    }
-    return false
+    const notice = result && describe_left_attachments(result, 'Stránka je smazaná.')
+    toast.success(
+      result && !notice
+        ? 'Stránka byla smazána a její přílohy staženy z webu.'
+        : 'Stránka byla smazána.'
+    )
+    await (notice
+      ? goto(resolve('/documents'), { state: { notice } })
+      : goto(resolve('/documents')))
   }
 
   async function handle_action(action: RecordAction) {
@@ -299,7 +300,7 @@
     if (action === 'save' || action === 'publish') {
       return save(action === 'publish')
     }
-    if (action === 'unpublish' && stored?.documents.length && library_state !== 'ok') {
+    if (is_published && stored?.documents.length && library_state !== 'ok') {
       await load_library()
     }
     const known_library = library_state === 'ok' ? library : null
@@ -310,17 +311,16 @@
 
     pending = action
     try {
-      if (action === 'delete') {
-        await delete_page(stored.id)
-        toast.success('Stránka byla smazána.')
-        await goto(resolve('/documents'))
-        return true
-      }
       // The attachments named in the dialog, unless their checkbox was unticked.
       const agreed =
         request.option && confirmation.is_option_checked && known_library
           ? split_attachments(stored, known_library).removable
           : []
+      if (action === 'delete') {
+        await delete_page(stored.id)
+        await finish_delete(stored, agreed)
+        return true
+      }
       stored = (await unpublish_page(stored.id)).data
       const are_all_down = agreed.length === 0 || (await take_down(stored, agreed))
       toast.success(

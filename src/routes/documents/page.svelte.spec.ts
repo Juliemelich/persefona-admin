@@ -6,6 +6,9 @@ import { ApiError } from '$lib/errors'
 import '../../app.css'
 import Page from './+page.svelte'
 
+const app_state = vi.hoisted(() => ({ page: { state: {} as App.PageState } }))
+
+vi.mock('$app/state', () => ({ ...app_state, navigating: { to: null } }))
 vi.mock('$lib/api/pages', () => ({ get_pages: vi.fn() }))
 vi.mock('$lib/api/documents', () => ({ get_documents: vi.fn() }))
 
@@ -14,6 +17,7 @@ const RECORD = { status: 'published', updated_at: '2026-12-01T10:00:00Z' }
 afterEach(() => {
   vi.resetAllMocks()
   vi.restoreAllMocks()
+  app_state.page.state = {}
 })
 
 describe('pages and documents', () => {
@@ -53,6 +57,18 @@ describe('pages and documents', () => {
     await expect
       .element(screen.getByRole('link', { name: 'Stížnosti' }))
       .toHaveAttribute('href', '/documents/pages/3')
+  })
+
+  it('says what was left on the website after a page was deleted', async () => {
+    vi.mocked(get_pages).mockResolvedValue({ data: [] })
+    vi.mocked(get_documents).mockResolvedValue({ data: [] })
+    const text = `„${'x'.repeat(120)}“`
+    app_state.page.state = { notice: { title: 'Přílohy zůstaly', text } }
+    const screen = await render(Page)
+    const alert = screen.getByRole('alert')
+    await expect.element(alert).toHaveTextContent(`Přílohy zůstaly ${text}`)
+    // A long word must not widen the page.
+    expect(alert.element().scrollWidth).toBeLessThanOrEqual(alert.element().clientWidth)
   })
 
   it('does not present an outage as an empty list', async () => {

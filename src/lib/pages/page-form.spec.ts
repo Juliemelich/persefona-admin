@@ -103,7 +103,13 @@ describe('page form', () => {
     expect(
       get_page_confirmation(
         'unpublish',
-        { id: '3', title: 'Stížnosti', placements: ['legal', 'help_anger'], documents: [] },
+        {
+          id: '3',
+          title: 'Stížnosti',
+          status: 'published',
+          placements: ['legal', 'help_anger'],
+          documents: [],
+        },
         []
       )?.text
     ).toContain('Zmizí ze seznamu Dokumenty v patičce a ze stránky Jak pomáháme (zvládání vzteku).')

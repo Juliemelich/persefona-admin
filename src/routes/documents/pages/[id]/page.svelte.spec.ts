@@ -397,4 +397,87 @@ describe('text page detail', () => {
     await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/documents'))
     expect(delete_page).toHaveBeenCalledWith('3')
   })
+
+  describe('taking the attachments off the website with a deleted page', () => {
+    const here = { id: '3', title: 'Stížnosti', status: 'published' as const }
+    const own = { ...make_document('7', 'Formulář'), used_in: { pages: [here], placements: [] } }
+    const shared: AdminDocument = {
+      ...make_document('8', 'Leták'),
+      used_in: { pages: [here], placements: ['education'] },
+    }
+    const documents = [own, shared]
+
+    async function open_dialog(page = make_page({ ...PUBLISHED, documents }), library = documents) {
+      vi.mocked(delete_page).mockResolvedValue(undefined)
+      const screen = await render_page(page, library)
+      await screen.getByRole('button', { name: 'Smazat' }).click()
+      const dialog = screen.getByRole('dialog', { name: 'Smazat stránku' })
+      await expect.element(dialog).toBeVisible()
+      const option = dialog.getByRole('checkbox', { name: 'Stáhnout z webu i přílohy' })
+      const confirm = () => dialog.getByRole('button', { name: 'Smazat' }).click()
+      return { screen, dialog, option, confirm }
+    }
+
+    it('is ticked, follows the deletion and leaves the ones used elsewhere', async () => {
+      vi.mocked(unpublish_document).mockResolvedValue({ data: { ...own, status: 'draft' } })
+      const { dialog, option, confirm } = await open_dialog()
+      await expect.element(option).toBeChecked()
+      await expect.element(option).toHaveAccessibleDescription('„Formulář“')
+      await expect.element(dialog).toHaveTextContent('„Leták“ (Vzdělávání)')
+      await confirm()
+
+      await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/documents'))
+      expect(vi.mocked(unpublish_document).mock.calls).toEqual([['7']])
+      expect(vi.mocked(delete_page).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(unpublish_document).mock.invocationCallOrder[0]
+      )
+      expect(toast_texts()).toEqual(['Stránka byla smazána a její přílohy staženy z webu.'])
+    })
+
+    it('leaves every attachment when it is unticked', async () => {
+      const { option, confirm } = await open_dialog()
+      await option.click()
+      await confirm()
+      await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/documents'))
+      expect(unpublish_document).not.toHaveBeenCalled()
+      expect(toast_texts()).toEqual(['Stránka byla smazána.'])
+    })
+
+    it('is not offered for a draft', async () => {
+      const { option } = await open_dialog(make_page({ documents }))
+      await expect.element(option).not.toBeInTheDocument()
+    })
+
+    it('touches no attachment when the page could not be deleted', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { screen, confirm } = await open_dialog()
+      vi.mocked(delete_page).mockRejectedValue(new ApiError('Page is in use.', 409))
+      await confirm()
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent('Stránku se nepodařilo smazat')
+      expect(unpublish_document).not.toHaveBeenCalled()
+      expect(goto).not.toHaveBeenCalled()
+    })
+
+    it('has the list name an attachment that stayed public', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(unpublish_document).mockRejectedValue(new TypeError('Failed to fetch'))
+      const { confirm } = await open_dialog()
+      await confirm()
+      await vi.waitFor(() =>
+        expect(goto).toHaveBeenCalledWith('/documents', {
+          state: {
+            notice: {
+              title: 'Některé přílohy zůstaly na webu',
+              text: expect.stringContaining(
+                'Stránka je smazaná. Nepodařilo se stáhnout: „Formulář“.'
+              ),
+            },
+          },
+        })
+      )
+      expect(toast_texts()).toEqual(['Stránka byla smazána.'])
+    })
+  })
 })

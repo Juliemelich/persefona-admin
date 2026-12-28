@@ -1,7 +1,8 @@
 import { get_documents, unpublish_document } from '$lib/api/documents'
 import { ApiError } from '$lib/errors'
 import type { AdminDocument, AdminPage } from '../../types/page'
-import { split_attachments } from './placements'
+import { get_page_error_message } from './page-messages'
+import { join_list, split_attachments } from './placements'
 
 const NOT_PUBLISHED = 'Document is not published.'
 
@@ -47,4 +48,27 @@ export async function unpublish_attachments(
     result.unpublished.push(id)
   }
   return result
+}
+
+// Which of the agreed attachments are still public, or null when none is. `opening` says what
+// happened to the page.
+export function describe_left_attachments(
+  { kept, failed, error }: UnpublishedAttachments,
+  opening: string
+) {
+  if (kept.length === 0 && failed.length === 0) {
+    return null
+  }
+  const name = (titles: string[]) => join_list(titles.map((title) => `„${title}“`))
+  return {
+    title: 'Některé přílohy zůstaly na webu',
+    text: [
+      opening,
+      failed.length > 0 &&
+        `Nepodařilo se stáhnout: ${name(failed)}. ${get_page_error_message(error)} Přílohu stáhnete v jejím vlastním formuláři.`,
+      kept.length > 0 && `Mezitím se začaly používat i jinde: ${name(kept)}.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }
 }

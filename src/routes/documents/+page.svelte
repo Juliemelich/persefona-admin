@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
+  import { page } from '$app/state'
   import { RiAddLine, RiSortAsc } from 'svelte-remixicon'
   import { format_file_size } from '$lib/annual-reports/annual-report-form'
   import { get_documents } from '$lib/api/documents'
@@ -32,15 +33,15 @@
   function to_rows(pages: AdminPageMinimal[], documents: AdminDocument[]): Row[] {
     return [
       ...pages
-        .filter((page) => !is_hidden_page(page))
-        .map((page) => ({
-          key: `page-${page.id}`,
-          href: resolve('/documents/pages/[id]', { id: page.id }),
-          title: page.title,
+        .filter((text_page) => !is_hidden_page(text_page))
+        .map((text_page) => ({
+          key: `page-${text_page.id}`,
+          href: resolve('/documents/pages/[id]', { id: text_page.id }),
+          title: text_page.title,
           kind: 'Stránka',
-          status: page.status,
-          places: sort_placements(page.placements).map((name) => PLACEMENT_TEXTS[name].title),
-          updated_at: page.updated_at,
+          status: text_page.status,
+          places: sort_placements(text_page.placements).map((name) => PLACEMENT_TEXTS[name].title),
+          updated_at: text_page.updated_at,
         })),
       ...documents.map((document) => ({
         key: `document-${document.id}`,
@@ -109,6 +110,10 @@
       </a>
     {/snippet}
   </PageHeader>
+
+  {#if page.state.notice}
+    <Alert title={page.state.notice.title} text={page.state.notice.text} />
+  {/if}
 
   {#if is_loading}
     <div class="grid gap-3">
