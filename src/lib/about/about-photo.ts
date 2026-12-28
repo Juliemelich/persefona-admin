@@ -90,7 +90,7 @@ const API_PHOTO_MESSAGES: Record<string, string> = {
 export function get_photo_error_message(action: PhotoAction, error: unknown) {
   if (action === 'upload' && error instanceof ApiValidationError) {
     if (error.errors.some(({ field }) => field === 'photo_alt')) {
-      return 'Nejdřív vyplňte popis fotky pro čtečky a pak fotku vyberte znovu.'
+      return 'Nejdřív opravte popis fotky pro čtečky a pak fotku vyberte znovu.'
     }
     // The API words its reasons in English; only the known ones are shown, in Czech.
     const reasons = error.errors.map(({ message }) => API_PHOTO_MESSAGES[message]).filter(Boolean)

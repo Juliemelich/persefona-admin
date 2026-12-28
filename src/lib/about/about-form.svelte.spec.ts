@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiValidationError } from '$lib/errors'
+import { WORKING_TEXT_MESSAGE } from '$lib/translation/translation'
 import type { AdminAboutPage } from '../../types/about-page'
 import {
   MESSAGES,
@@ -151,6 +152,20 @@ describe('validate_about_form', () => {
     }
   })
 
+  it('refuses the working text marker, as the page has no draft', () => {
+    const form = make_form({
+      text_html: '<p>[PRACOVNÍ <strong>TEXT</strong>] Text</p>',
+      stats: [{ key: 1, value: '1', label: '[pracovní text] klientů' }],
+      photo_alt: '[PRACOVNÍ TEXT]',
+    })
+
+    expect(validate_about_form(form, false, LAST_YEAR)).toEqual({
+      text_html: WORKING_TEXT_MESSAGE,
+      'stats[0].label': WORKING_TEXT_MESSAGE,
+      photo_alt: WORKING_TEXT_MESSAGE,
+    })
+  })
+
   it('checks every figure like the API', () => {
     const form = make_form({
       stats: [
@@ -219,6 +234,7 @@ describe('translate_api_message', () => {
     ['photo_alt', 'Alt text is required for the photo.', MESSAGES.alt_required],
     ['photo_alt', 'Must not exceed 300 characters.', MESSAGES.too_long(300)],
     ['text_html', 'Must not be null.', MESSAGES.not_null],
+    ['photo_alt', 'Remove the working text marker before publishing.', WORKING_TEXT_MESSAGE],
   ])('translates %s: %s', (field, message, translated) => {
     expect(translate_api_message(field, message)).toBe(translated)
   })
