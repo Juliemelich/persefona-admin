@@ -5,8 +5,18 @@ import {
   get_translation_error_message,
   get_translation_look,
   has_working_draft_marker,
+  has_working_text_marker,
   translate_translation_message,
 } from './translation'
+
+describe('has_working_text_marker', () => {
+  it.each(['[PRACOVNÍ TEXT] x', 'a [pracovní\u00a0text]'])('finds the marker in %j', (text) => {
+    expect(has_working_text_marker(text)).toBe(true)
+  })
+  it.each(['', 'pracovní text', '[WORKING DRAFT]'])('finds none in %j', (text) => {
+    expect(has_working_text_marker(text)).toBe(false)
+  })
+})
 
 describe('get_translation_look', () => {
   it.each([

@@ -77,6 +77,16 @@ export function has_working_draft_marker(text: string) {
   return squash(text).includes(squash(WORKING_DRAFT_MARKER))
 }
 
+// The Czech counterpart, for texts of the always public pages ("Kdo jsme" and "Kontakty"): they have
+// no draft, so the API refuses to save them with it at all.
+export const WORKING_TEXT_MARKER = '[PRACOVNÍ TEXT]'
+
+export function has_working_text_marker(text: string) {
+  return squash(text).includes(squash(WORKING_TEXT_MARKER))
+}
+
+export const WORKING_TEXT_MESSAGE = `Uložený text je hned na webu, pracovní sem nepatří. Dokončete ho a smažte značku ${WORKING_TEXT_MARKER}.`
+
 export const TRANSLATION_MESSAGES = {
   marker: `Text je pracovní. Zkontrolujte ho a smažte značku ${WORKING_DRAFT_MARKER}.`,
   required: 'Překlad se neodeslal celý. Obnovte stránku a zkuste to znovu.',

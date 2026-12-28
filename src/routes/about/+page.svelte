@@ -234,7 +234,7 @@
       touch('photo_alt')
       photo_error = {
         title: 'Fotku zatím nejde nahrát',
-        text: 'Nejdřív vyplňte popis fotky pro čtečky. Pak fotku nahrajte tlačítkem „Nahrát vybranou fotku“.',
+        text: 'Nejdřív opravte popis fotky pro čtečky. Pak fotku nahrajte tlačítkem „Nahrát vybranou fotku“.',
       }
       alt_input?.focus()
       return

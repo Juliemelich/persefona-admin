@@ -5,6 +5,7 @@
     RiBuilding2Line,
     RiCalendar2Line,
     RiCloseLine,
+    RiContactsBook2Line,
     RiFilePdf2Line,
     RiFolder3Line,
     RiGraduationCapLine,
@@ -83,6 +84,12 @@
         <SidebarNavItem href="/about">
           <RiInformationLine class="size-5 shrink-0" aria-hidden="true" />
           Kdo jsme
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/contacts">
+          <RiContactsBook2Line class="size-5 shrink-0" aria-hidden="true" />
+          Kontakty
         </SidebarNavItem>
       </li>
       <li>

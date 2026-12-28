@@ -10,7 +10,7 @@
   } from '$lib/repeatable/repeatable'
   import Button from './Button.svelte'
 
-  const FIRST_FIELD = 'input, textarea'
+  const FIRST_FIELD = 'input, select, textarea'
 
   // A list of items with several fields each, such as the blocks of a course program. Each item is
   // a fieldset named „Blok 2“, with the same buttons as RepeatableList to move or remove it.
@@ -27,6 +27,7 @@
     add_label,
     errors = {},
     disabled = false,
+    can_move = true,
     fields,
     onchange,
   }: {
@@ -45,6 +46,8 @@
     add_label: string
     errors?: Record<string, string>
     disabled?: boolean
+    // False for a list the API sorts by itself, where an order set by hand would not last.
+    can_move?: boolean
     // The fields of one item. Their ids should start with `${id}-${item.key}`.
     fields: Snippet<[T, number]>
     onchange?: () => void
@@ -127,30 +130,32 @@
       {@render fields(item, index)}
 
       <div class="flex flex-wrap justify-end gap-1">
-        <Button
-          id="{item_id(item.key)}-up"
-          variant="ghost"
-          size="icon-touch"
-          aria-label="Posunout {item_accusative} {index + 1} nahoru"
-          title="Posunout nahoru"
-          aria-disabled={disabled || index === 0}
-          class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-          onclick={() => move(index, index - 1, 'up')}
-        >
-          <RiArrowUpLine class="size-5" aria-hidden="true" />
-        </Button>
-        <Button
-          id="{item_id(item.key)}-down"
-          variant="ghost"
-          size="icon-touch"
-          aria-label="Posunout {item_accusative} {index + 1} dolů"
-          title="Posunout dolů"
-          aria-disabled={disabled || index === items.length - 1}
-          class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-          onclick={() => move(index, index + 1, 'down')}
-        >
-          <RiArrowDownLine class="size-5" aria-hidden="true" />
-        </Button>
+        {#if can_move}
+          <Button
+            id="{item_id(item.key)}-up"
+            variant="ghost"
+            size="icon-touch"
+            aria-label="Posunout {item_accusative} {index + 1} nahoru"
+            title="Posunout nahoru"
+            aria-disabled={disabled || index === 0}
+            class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            onclick={() => move(index, index - 1, 'up')}
+          >
+            <RiArrowUpLine class="size-5" aria-hidden="true" />
+          </Button>
+          <Button
+            id="{item_id(item.key)}-down"
+            variant="ghost"
+            size="icon-touch"
+            aria-label="Posunout {item_accusative} {index + 1} dolů"
+            title="Posunout dolů"
+            aria-disabled={disabled || index === items.length - 1}
+            class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            onclick={() => move(index, index + 1, 'down')}
+          >
+            <RiArrowDownLine class="size-5" aria-hidden="true" />
+          </Button>
+        {/if}
         <Button
           variant="danger"
           size="icon-touch"

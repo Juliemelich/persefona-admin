@@ -20,7 +20,8 @@
     label: string
     // With `number`, a bound value is a number, or null while the field is empty or not a number.
     // With `date`, it is `YYYY-MM-DD`, or '' while the field is empty or incomplete.
-    type?: 'text' | 'email' | 'password' | 'number' | 'date'
+    // With `time`, it is `HH:MM`, or '' while the field is empty or incomplete.
+    type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'time'
     element?: HTMLInputElement | null
     hint?: string
     error?: string
