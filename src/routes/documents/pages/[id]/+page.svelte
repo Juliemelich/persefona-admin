@@ -7,7 +7,7 @@
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import { ApiError } from '$lib/errors'
-  import { SYSTEM_PAGE_NOTES, get_page_path, is_hidden_page } from '$lib/pages/page-form'
+  import { SYSTEM_PAGE_NOTES, get_page_path } from '$lib/pages/page-form'
   import type { AdminPage } from '../../../../types/page'
   import type { PageProps } from './$types'
 
@@ -31,11 +31,7 @@
     loading_error = ''
     get_page(params.id, signal).then(
       ({ data }) => {
-        if (is_hidden_page(data)) {
-          loading_error = NOT_FOUND
-        } else {
-          page = data
-        }
+        page = data
         is_loading = false
       },
       (error) => {

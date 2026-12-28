@@ -89,21 +89,18 @@ export function has_subheading_without_heading(html: string) {
   return /<h([23])[\s>]/.exec(html)?.[1] === '3'
 }
 
-// The website does not show the text of „Jak poznám násilí“ yet, so the admin does not offer it: it
-// could be written and published with no effect. Task 15 adds it to the website; then this goes away.
-export function is_hidden_page({ system_key }: Pick<AdminPageMinimal, 'system_key'>) {
-  return system_key === 'recognise_violence'
-}
-
 // „Jak poznám násilí“ has an address of its own on the website.
 export function get_page_path({ system_key, slug }: Pick<AdminPageMinimal, 'system_key' | 'slug'>) {
   return system_key === 'recognise_violence' ? '/jak-poznam-nasili' : `/informace/${slug}`
 }
 
-// What staff should know about the pages the website refers to by name.
+// What staff should know about the pages the website refers to by name. The contacts at the end of
+// „Jak poznám násilí“ are in the website code, so an edit cannot remove them.
 export const SYSTEM_PAGE_NOTES: Record<string, string> = {
   privacy:
     'Web s touto stránkou počítá: její adresa se nemění a nejde smazat. Odkaz na ni v patičce webu zapne správce, až bude zveřejněná.',
+  recognise_violence:
+    'Vede na ni odkaz z úvodní stránky, její adresa se nemění a nejde smazat. Dokud není zveřejněná, web místo textu ukáže krátkou větu s linkou pomoci. Z nadpisů H2 web sám skládá obsah stránky a na konec přidává kontakty.',
 }
 
 // Why a stored page cannot be deleted, or '' when it can.
@@ -153,14 +150,19 @@ function describe_attachments(
 // the website then.
 export function get_page_confirmation(
   action: RecordAction,
-  page: Pick<AdminPage, 'id' | 'title' | 'status' | 'placements' | 'documents'>,
+  page: Pick<AdminPage, 'id' | 'system_key' | 'title' | 'status' | 'placements' | 'documents'>,
   library: AdminDocument[] | null
 ): ConfirmationRequest | null {
   if (action === 'unpublish') {
     const disappearance = describe_disappearance({ pages: [], placements: page.placements })
+    // The website always links to this page, so its address keeps working without the text.
+    const address =
+      page.system_key === 'recognise_violence'
+        ? 'Na její adrese zůstane jen krátká věta s linkou pomoci.'
+        : 'Její adresa přestane fungovat.'
     return {
       title: 'Stáhnout stránku z webu',
-      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}Její adresa přestane fungovat. Stránka se vrátí mezi koncepty.`,
+      text: `Stáhnout stránku „${page.title}“ z webu? ${disappearance ? `${disappearance} ` : ''}${address} Stránka se vrátí mezi koncepty.`,
       confirm_label: RECORD_ACTION_LABELS.unpublish,
       ...describe_attachments(page, library),
     }

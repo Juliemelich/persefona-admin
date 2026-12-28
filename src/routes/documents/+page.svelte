@@ -12,7 +12,6 @@
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Table from '$lib/components/Table.svelte'
-  import { is_hidden_page } from '$lib/pages/page-form'
   import { PLACEMENT_TEXTS, sort_placements } from '$lib/pages/placements'
   import type { AdminDocument, AdminPageMinimal, PublishStatus } from '../../types/page'
 
@@ -32,17 +31,15 @@
 
   function to_rows(pages: AdminPageMinimal[], documents: AdminDocument[]): Row[] {
     return [
-      ...pages
-        .filter((text_page) => !is_hidden_page(text_page))
-        .map((text_page) => ({
-          key: `page-${text_page.id}`,
-          href: resolve('/documents/pages/[id]', { id: text_page.id }),
-          title: text_page.title,
-          kind: 'Stránka',
-          status: text_page.status,
-          places: sort_placements(text_page.placements).map((name) => PLACEMENT_TEXTS[name].title),
-          updated_at: text_page.updated_at,
-        })),
+      ...pages.map((text_page) => ({
+        key: `page-${text_page.id}`,
+        href: resolve('/documents/pages/[id]', { id: text_page.id }),
+        title: text_page.title,
+        kind: 'Stránka',
+        status: text_page.status,
+        places: sort_placements(text_page.placements).map((name) => PLACEMENT_TEXTS[name].title),
+        updated_at: text_page.updated_at,
+      })),
       ...documents.map((document) => ({
         key: `document-${document.id}`,
         href: resolve('/documents/files/[id]', { id: document.id }),

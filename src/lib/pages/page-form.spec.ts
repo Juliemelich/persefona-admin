@@ -5,11 +5,11 @@ import {
   validate_document_form,
 } from './document-form'
 import {
+  SYSTEM_PAGE_NOTES,
   get_page_confirmation,
   get_page_path,
   get_page_delete_block,
   has_subheading_without_heading,
-  is_hidden_page,
   is_page_form_dirty,
   to_page_request,
   validate_page_form,
@@ -76,11 +76,27 @@ describe('page form', () => {
     )
   })
 
-  // Until the website shows its text.
-  it('hides only the page about recognising violence', () => {
-    expect(is_hidden_page({ system_key: 'recognise_violence' })).toBe(true)
-    expect(is_hidden_page({ system_key: 'privacy' })).toBe(false)
-    expect(is_hidden_page({ system_key: null })).toBe(false)
+  it('says what the website does with each system page, none of which can be deleted', () => {
+    for (const system_key of ['privacy', 'recognise_violence'] as const) {
+      expect(SYSTEM_PAGE_NOTES[system_key]).toContain('nejde smazat')
+      expect(get_page_delete_block({ system_key, placements: [] })).toContain('web potřebuje')
+    }
+  })
+
+  it('tells that the address of the page about recognising violence keeps working', () => {
+    const page = {
+      id: '2',
+      title: 'a',
+      status: 'published',
+      placements: [],
+      documents: [],
+    } as const
+    const text = (system_key: 'recognise_violence' | null) =>
+      get_page_confirmation('unpublish', { ...page, placements: [], documents: [], system_key }, [])
+        ?.text
+    expect(text('recognise_violence')).toContain('zůstane jen krátká věta s linkou pomoci')
+    expect(text('recognise_violence')).not.toContain('přestane fungovat')
+    expect(text(null)).toContain('Její adresa přestane fungovat.')
   })
 
   it.each([
@@ -105,6 +121,7 @@ describe('page form', () => {
         'unpublish',
         {
           id: '3',
+          system_key: null,
           title: 'Stížnosti',
           status: 'published',
           placements: ['legal', 'help_anger'],
