@@ -3,6 +3,7 @@ import type { AdminAnnualReport } from './annual-report'
 import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminContactsPage, OfficeHours } from './contacts-page'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
+import type { AdminCourseFeedback, AdminEducationPage, EducationStep } from './education'
 import type {
   AdminDocument,
   AdminPage,
@@ -236,3 +237,21 @@ export type ServiceRequest = ServiceTexts & { group: ServiceGroup }
 
 // `HelpServiceOrderRequest`: every service of the group in the order of the website, each id once.
 export type PutServiceOrderRequest = { group: ServiceGroup; ids: string[] }
+
+export type EducationPageResponse = ApiResponse<AdminEducationPage>
+
+// `EducationPageRequest`: only the fields to change. `steps` is always the whole list; `photo_alt`
+// can be sent only while there is a photo.
+export type PatchEducationPageRequest = { steps?: EducationStep[]; photo_alt?: string }
+
+export type GetFeedbacksResponse = ApiResponse<AdminCourseFeedback[]>
+
+export type FeedbackResponse = ApiResponse<AdminCourseFeedback>
+
+// `CourseFeedbackRequest`, always the whole feedback. `confirm_consent` true confirms the consent to
+// exactly the quote, signature and course of the request, false takes it back. Without it the API
+// keeps the confirmation only while these three stay the same.
+export type FeedbackRequest = Pick<
+  AdminCourseFeedback,
+  'quote' | 'signature' | 'course' | 'consent_given_on' | 'consent_form'
+> & { confirm_consent?: boolean }

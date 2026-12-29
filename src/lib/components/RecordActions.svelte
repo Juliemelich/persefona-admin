@@ -20,7 +20,8 @@
     note,
     pending,
     progress = null,
-    delete_block,
+    delete_block = '',
+    can_delete = true,
     onaction,
   }: {
     id: string
@@ -35,7 +36,9 @@
     // Of the PDF being sent.
     progress?: UploadProgress | null
     // Why the record cannot be deleted, or ''.
-    delete_block: string
+    delete_block?: string
+    // False for a page that always exists: it has no delete button at all.
+    can_delete?: boolean
     // Resolves true when the action was carried out.
     onaction: (action: RecordAction) => Promise<boolean>
   } = $props()
@@ -145,7 +148,7 @@
       )}
     {/if}
 
-    {#if !is_new}
+    {#if !is_new && can_delete}
       {@render action_button(
         'delete',
         labels.delete,
@@ -161,7 +164,7 @@
       Žádné neuložené změny.
     </p>
   {/if}
-  {#if !is_new && delete_block}
+  {#if !is_new && can_delete && delete_block}
     <p id="{id}-delete-block" class="-mt-2 text-sm leading-5 wrap-anywhere text-admin-canvas-muted">
       {delete_block}
     </p>

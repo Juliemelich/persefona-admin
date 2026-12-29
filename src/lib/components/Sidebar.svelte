@@ -4,8 +4,10 @@
     RiArticleLine,
     RiBuilding2Line,
     RiCalendar2Line,
+    RiChatQuoteLine,
     RiCloseLine,
     RiContactsBook2Line,
+    RiFileList2Line,
     RiFilePdf2Line,
     RiFileTextLine,
     RiFolder3Line,
@@ -77,12 +79,6 @@
         </SidebarNavItem>
       </li>
       <li>
-        <SidebarNavItem href="/courses">
-          <RiGraduationCapLine class="size-5 shrink-0" aria-hidden="true" />
-          Kurzy
-        </SidebarNavItem>
-      </li>
-      <li>
         <SidebarNavItem href="/services">
           <RiHandHeartLine class="size-5 shrink-0" aria-hidden="true" />
           Služby
@@ -113,9 +109,38 @@
         </SidebarNavItem>
       </li>
       <!--
-        A labelled group of three related screens. The heading is plain text, not a link: there is
-        no page for the whole section.
+        Labelled groups of related screens. A heading is plain text, not a link: there is no page for
+        the whole section. They stay below the single items, which would otherwise read as a part of
+        the group above them.
       -->
+      <li class="mt-3 grid gap-1">
+        <p
+          id="sidebar-education-heading"
+          class="px-3 pb-1 text-sm leading-5 font-semibold text-admin-canvas-muted"
+        >
+          Vzdělávání
+        </p>
+        <ul class="grid gap-1" aria-labelledby="sidebar-education-heading">
+          <li>
+            <SidebarNavItem href="/courses">
+              <RiGraduationCapLine class="size-5 shrink-0" aria-hidden="true" />
+              Kurzy
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/education">
+              <RiFileList2Line class="size-5 shrink-0" aria-hidden="true" />
+              Texty stránky
+            </SidebarNavItem>
+          </li>
+          <li>
+            <SidebarNavItem href="/feedbacks">
+              <RiChatQuoteLine class="size-5 shrink-0" aria-hidden="true" />
+              Zpětné vazby
+            </SidebarNavItem>
+          </li>
+        </ul>
+      </li>
       <li class="mt-3 grid gap-1">
         <p
           id="sidebar-support-heading"
