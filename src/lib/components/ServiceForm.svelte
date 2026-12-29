@@ -207,7 +207,7 @@
     } catch (error) {
       console.error(error)
       if (error instanceof ApiValidationError) {
-        errors = get_service_field_errors(error, language)
+        errors = get_service_field_errors(error)
       }
       const noun = is_english ? 'Překlad' : 'Službu'
       failure = {

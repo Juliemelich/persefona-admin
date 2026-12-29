@@ -66,29 +66,30 @@ export function get_translation_confirmation(
   return null
 }
 
-// Marks a working translation nobody has approved yet. The API refuses to publish a text with it, or
-// to save one into a published translation, so approving a text means removing it on purpose.
+// Mark a working text nobody has approved yet, in the language of the text. The API refuses to publish
+// a text with either of them, or to save one into a published record, in both languages: a marker of
+// the other language is as unfinished as its own one. Approving a text means removing it on purpose.
 export const WORKING_DRAFT_MARKER = '[WORKING DRAFT]'
+export const WORKING_TEXT_MARKER = '[PRACOVNÍ TEXT]'
+
+const MARKERS = `${WORKING_TEXT_MARKER} nebo ${WORKING_DRAFT_MARKER}`
 
 const squash = (text: string) => text.replace(/\s/g, '').toLowerCase()
 
 // Compared like the API: letter case and spaces do not matter. Takes plain text, not HTML.
-export function has_working_draft_marker(text: string) {
-  return squash(text).includes(squash(WORKING_DRAFT_MARKER))
+export function has_working_marker(text: string) {
+  const squashed = squash(text)
+  return [WORKING_DRAFT_MARKER, WORKING_TEXT_MARKER].some((marker) =>
+    squashed.includes(squash(marker))
+  )
 }
 
-// The Czech counterpart, for texts of the always public pages ("Kdo jsme" and "Kontakty"): they have
-// no draft, so the API refuses to save them with it at all.
-export const WORKING_TEXT_MARKER = '[PRACOVNÍ TEXT]'
-
-export function has_working_text_marker(text: string) {
-  return squash(text).includes(squash(WORKING_TEXT_MARKER))
-}
-
-export const WORKING_TEXT_MESSAGE = `Uložený text je hned na webu, pracovní sem nepatří. Dokončete ho a smažte značku ${WORKING_TEXT_MARKER}.`
+// For the Czech text of the always public pages ("Kdo jsme" and "Kontakty"): they have no draft, so
+// the API refuses to save them with a marker at all.
+export const WORKING_TEXT_MESSAGE = `Uložený text je hned na webu, pracovní sem nepatří. Dokončete ho a smažte značku ${MARKERS}.`
 
 export const TRANSLATION_MESSAGES = {
-  marker: `Text je pracovní. Zkontrolujte ho a smažte značku ${WORKING_DRAFT_MARKER}.`,
+  marker: `Text je pracovní. Zkontrolujte ho a smažte značku ${MARKERS}.`,
   required: 'Překlad se neodeslal celý. Obnovte stránku a zkuste to znovu.',
 }
 

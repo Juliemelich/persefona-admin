@@ -3,10 +3,7 @@ import { count_characters, MESSAGES as LIST_MESSAGES } from '$lib/courses/course
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { RECORD_ACTION_LABELS } from '$lib/pages/record-actions'
 import { MESSAGES as SERVICE_MESSAGES } from '$lib/services/service-messages'
-import {
-  get_translation_error_message,
-  has_working_text_marker,
-} from '$lib/translation/translation'
+import { get_translation_error_message, has_working_marker } from '$lib/translation/translation'
 import type { FeedbackRequest } from '../../types/api'
 import type { AdminCourseFeedback, ConsentForm } from '../../types/education'
 
@@ -55,7 +52,7 @@ export const MESSAGES = {
   consent_for_change:
     'Text se změnil. Potvrďte, že písemný souhlas platí i pro nové znění, jinak ho nejde uložit.',
   control_characters: 'Text obsahuje neviditelné znaky. Napište ho prosím ručně.',
-  marker: SERVICE_MESSAGES.marker.cs,
+  marker: SERVICE_MESSAGES.marker,
   too_long: LIST_MESSAGES.too_long,
 }
 
@@ -124,7 +121,7 @@ export function validate_feedback_form(
       }
     } else if (count_characters(value) > FEEDBACK_LIMITS[field]) {
       errors[field] = MESSAGES.too_long(FEEDBACK_LIMITS[field])
-    } else if (is_public && has_working_text_marker(value)) {
+    } else if (is_public && has_working_marker(value)) {
       errors[field] = MESSAGES.marker
     }
   }

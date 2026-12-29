@@ -31,15 +31,16 @@ const GENERAL_TEXT = 'Zkuste to prosím znovu. Pokud se chyba opakuje, kontaktuj
 describe('translate_service_message', () => {
   it('knows every field message of the API', () => {
     for (const message of FIELD_MESSAGES) {
-      expect(translate_service_message(message, 'cs'), message).toBeTruthy()
-      expect(translate_service_message(message, 'cs')).not.toBe(message)
+      expect(translate_service_message(message), message).toBeTruthy()
+      expect(translate_service_message(message)).not.toBe(message)
     }
-    expect(Object.keys(SERVICE_API_MESSAGES).sort()).toEqual([...FIELD_MESSAGES].sort())
+    expect(Object.keys(SERVICE_API_MESSAGES).sort()).toEqual(
+      [...FIELD_MESSAGES, MARKER_MESSAGE].sort()
+    )
   })
 
-  it('names the marker of the language', () => {
-    expect(translate_service_message(MARKER_MESSAGE, 'cs')).toContain('[PRACOVNÍ TEXT]')
-    expect(translate_service_message(MARKER_MESSAGE, 'en')).toContain('[WORKING DRAFT]')
+  it('names both markers, since the API refuses either of them', () => {
+    expect(translate_service_message(MARKER_MESSAGE)).toMatch(/PRACOVNÍ TEXT.*WORKING DRAFT/)
   })
 
   it.each([
@@ -47,7 +48,7 @@ describe('translate_service_message', () => {
     ['Must not exceed 10000 characters of HTML.', 'Podrobnosti jsou příliš dlouhé. Zkraťte je.'],
     ['Must not contain more than 5 items.', 'Seznam může mít nejvýše 5 položek.'],
   ])('translates %j', (message, czech) => {
-    expect(translate_service_message(message, 'cs')).toBe(czech)
+    expect(translate_service_message(message)).toBe(czech)
   })
 
   it('never shows an unknown English message', () => {
@@ -55,7 +56,7 @@ describe('translate_service_message', () => {
       { field: 'tags[1]', message: 'Something new.' },
       { field: 'color', message: 'Something new.' },
     ])
-    expect(get_service_field_errors(error, 'cs')).toEqual({
+    expect(get_service_field_errors(error)).toEqual({
       'tags[1]': 'Zkontrolujte štítek.',
       color: 'Údaj se nepodařilo uložit. Obnovte stránku a zkuste to znovu.',
     })

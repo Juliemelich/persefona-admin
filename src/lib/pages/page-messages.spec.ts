@@ -6,7 +6,6 @@ import {
   get_page_error_message,
   get_page_field_errors,
   get_placements_error,
-  has_any_marker,
   translate_page_message,
 } from './page-messages'
 
@@ -118,14 +117,5 @@ describe('get_placements_error', () => {
     expect(get_placements_error(error, ['legal', 'education'])).toBe(
       'Vzdělávání: Seznam může mít nejvýše 50 položek.'
     )
-  })
-})
-
-describe('has_any_marker', () => {
-  it.each(['[PRACOVNÍ TEXT] x', 'x [working draft]'])('finds %j', (text) => {
-    expect(has_any_marker(text)).toBe(true)
-  })
-  it('finds none in a finished text', () => {
-    expect(has_any_marker('Pracovní doba')).toBe(false)
   })
 })

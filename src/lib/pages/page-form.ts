@@ -2,7 +2,8 @@ import { get_reading_words, has_visible_text } from '$lib/articles/reading-minut
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import type { PageRequest } from '../../types/api'
 import type { AdminDocument, AdminPage, AdminPageMinimal } from '../../types/page'
-import { PAGE_MARKER_MESSAGE, has_any_marker } from './page-messages'
+import { has_working_marker } from '$lib/translation/translation'
+import { PAGE_MARKER_MESSAGE } from './page-messages'
 import { describe_disappearance, describe_other_use, split_attachments } from './placements'
 import { RECORD_ACTION_LABELS, type RecordAction } from './record-actions'
 
@@ -49,13 +50,13 @@ export function get_publish_errors(form: PageFormData): PageFormErrors {
   if (!has_visible_text(form.content_html)) {
     errors.content_html = 'Na web patří i text stránky. Vyplňte ho.'
   }
-  if (has_any_marker(form.title)) {
+  if (has_working_marker(form.title)) {
     errors.title = PAGE_MARKER_MESSAGE
   }
-  if (has_any_marker(form.lead)) {
+  if (has_working_marker(form.lead)) {
     errors.lead = PAGE_MARKER_MESSAGE
   }
-  if (has_any_marker(get_reading_words(form.content_html).join(' '))) {
+  if (has_working_marker(get_reading_words(form.content_html).join(' '))) {
     errors.content_html = PAGE_MARKER_MESSAGE
   }
   return errors

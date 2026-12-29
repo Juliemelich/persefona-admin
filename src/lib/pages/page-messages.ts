@@ -1,21 +1,12 @@
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
-import {
-  WORKING_DRAFT_MARKER,
-  WORKING_TEXT_MARKER,
-  has_working_draft_marker,
-  has_working_text_marker,
-} from '$lib/translation/translation'
+import { TRANSLATION_MESSAGES } from '$lib/translation/translation'
 import type { PlacementName } from '../../types/page'
 import { PLACEMENT_TEXTS } from './placements'
 
 // Unlike "Kdo jsme" and "Kontakty", pages and documents have a draft, so a working text may be saved
 // there; only publishing it, or saving it into a published record, is refused.
-export const PAGE_MARKER_MESSAGE = `Text je pracovní. Zkontrolujte ho a smažte značku ${WORKING_TEXT_MARKER} nebo ${WORKING_DRAFT_MARKER}.`
-
-export function has_any_marker(text: string) {
-  return has_working_text_marker(text) || has_working_draft_marker(text)
-}
+export const PAGE_MARKER_MESSAGE = TRANSLATION_MESSAGES.marker
 
 // Every message of persefona-api `internal/pages` that reaches a field, in Czech. The ones with a
 // number are matched by pattern below. A message the admin does not know gets a general text for its

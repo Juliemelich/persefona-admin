@@ -4,7 +4,7 @@ import { count_characters } from '$lib/courses/course-form'
 import type { ApiValidationError } from '$lib/errors'
 import { next_key } from '$lib/repeatable/repeatable'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
-import { WORKING_TEXT_MESSAGE, has_working_text_marker } from '$lib/translation/translation'
+import { WORKING_TEXT_MESSAGE, has_working_marker } from '$lib/translation/translation'
 import type { PatchContactsPageRequest } from '../../types/api'
 import type { AdminContactsPage, OfficeHours } from '../../types/contacts-page'
 
@@ -186,14 +186,14 @@ export function validate_contacts_form(form: ContactsFormData): ContactsFormErro
 
   const note_error =
     get_note_error(form.office_note) ??
-    (has_working_text_marker(form.office_note) ? WORKING_TEXT_MESSAGE : null)
+    (has_working_marker(form.office_note) ? WORKING_TEXT_MESSAGE : null)
   if (note_error) {
     errors.office_note = note_error
   }
   for (const field of ['directions_html', 'outreach_html'] as const) {
     const error =
       get_html_error(form[field]) ??
-      (has_working_text_marker(get_visible_text(form[field])) ? WORKING_TEXT_MESSAGE : null)
+      (has_working_marker(get_visible_text(form[field])) ? WORKING_TEXT_MESSAGE : null)
     if (error) {
       errors[field] = error
     }

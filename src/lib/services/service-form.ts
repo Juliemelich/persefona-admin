@@ -11,8 +11,7 @@ import type { RECORD_ACTION_LABELS, RecordAction } from '$lib/pages/record-actio
 import {
   TRANSLATION_ACTION_LABELS,
   get_translation_confirmation,
-  has_working_draft_marker,
-  has_working_text_marker,
+  has_working_marker,
 } from '$lib/translation/translation'
 import type { ServiceRequest } from '../../types/api'
 import type { AdminService, ServiceGroup, ServiceTexts } from '../../types/service'
@@ -162,7 +161,6 @@ export function validate_service_form(
     if (request.description === '') {
       add('description', MESSAGES.description_required)
     }
-    const has_marker = language === 'cs' ? has_working_text_marker : has_working_draft_marker
     const texts: Record<string, string> = {
       title: request.title,
       eyebrow: request.eyebrow,
@@ -171,8 +169,8 @@ export function validate_service_form(
       detail_html: get_reading_words(request.detail_html).join(' '),
     }
     for (const [field, text] of Object.entries(texts)) {
-      if (has_marker(text)) {
-        add(field, MESSAGES.marker[language])
+      if (has_working_marker(text)) {
+        add(field, MESSAGES.marker)
       }
     }
   }

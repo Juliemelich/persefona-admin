@@ -1,11 +1,7 @@
 import { MESSAGES as LIST_MESSAGES } from '$lib/courses/course-form'
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
-import {
-  TRANSLATION_MESSAGES,
-  WORKING_TEXT_MARKER,
-  get_translation_error_message,
-} from '$lib/translation/translation'
+import { TRANSLATION_MESSAGES, get_translation_error_message } from '$lib/translation/translation'
 
 // The two languages a service is edited in; each has a form, a state and buttons of its own.
 export type ServiceLanguage = 'cs' | 'en'
@@ -23,14 +19,11 @@ export const MESSAGES = {
   detail_too_long: 'Podrobnosti jsou příliš dlouhé. Zkraťte je.',
   too_long: LIST_MESSAGES.too_long,
   too_many_tags: LIST_MESSAGES.too_many_items,
-  marker: {
-    cs: `Text je pracovní. Zkontrolujte ho a smažte značku ${WORKING_TEXT_MARKER}.`,
-    en: TRANSLATION_MESSAGES.marker,
-  } satisfies Record<ServiceLanguage, string>,
+  marker: TRANSLATION_MESSAGES.marker,
 }
 
 // Every message of persefona-api `internal/services` that reaches a field, in Czech. The ones with a
-// number are matched below, the working text marker depends on the language.
+// number are matched below.
 export const SERVICE_API_MESSAGES: Record<string, string> = {
   ...RICHTEXT_API_MESSAGES,
   'Group must be violence or anger.': MESSAGES.group_required,
@@ -41,12 +34,11 @@ export const SERVICE_API_MESSAGES: Record<string, string> = {
   'Write the note in normal case; the website capitalises it.': MESSAGES.eyebrow_all_caps,
   'Item must not be blank.': MESSAGES.tag_blank,
   'Duplicate item.': MESSAGES.tag_duplicate,
+  'Remove the working text marker before publishing.': MESSAGES.marker,
   'Field is required.': TRANSLATION_MESSAGES.required,
   'Must list every service of the group exactly once.':
     'Pořadí se neodeslalo celé. Obnovte stránku a zkuste to znovu.',
 }
-
-const MARKER_API_MESSAGE = 'Remove the working text marker before publishing.'
 
 const PATTERNS: [RegExp, (limit: number) => string][] = [
   [/^Must not exceed (\d+) characters\.$/, MESSAGES.too_long],
@@ -54,10 +46,7 @@ const PATTERNS: [RegExp, (limit: number) => string][] = [
   [/^Must not contain more than (\d+) items\.$/, MESSAGES.too_many_tags],
 ]
 
-export function translate_service_message(message: string, language: ServiceLanguage) {
-  if (message === MARKER_API_MESSAGE) {
-    return MESSAGES.marker[language]
-  }
+export function translate_service_message(message: string) {
   if (Object.hasOwn(SERVICE_API_MESSAGES, message)) {
     return SERVICE_API_MESSAGES[message]
   }
@@ -80,14 +69,11 @@ const GENERAL_FIELD_ERRORS: Record<string, string> = {
 }
 
 // The server's field errors in Czech, one message per field, keyed as the API names it (`tags[2]`).
-export function get_service_field_errors(
-  error: ApiValidationError,
-  language: ServiceLanguage
-): ServiceFormErrors {
+export function get_service_field_errors(error: ApiValidationError): ServiceFormErrors {
   const errors: ServiceFormErrors = {}
   for (const { field, message } of error.errors) {
     errors[field] ??=
-      translate_service_message(message, language) ??
+      translate_service_message(message) ??
       GENERAL_FIELD_ERRORS[field.replace(/\[.*$/, '')] ??
       'Údaj se nepodařilo uložit. Obnovte stránku a zkuste to znovu.'
   }
@@ -117,6 +103,6 @@ export function get_service_error_message(error: unknown) {
 // For saving an order, which has no field to mark: the field errors themselves are shown.
 export function get_service_order_error(error: unknown) {
   return error instanceof ApiValidationError
-    ? Object.values(get_service_field_errors(error, 'cs')).join(' ')
+    ? Object.values(get_service_field_errors(error)).join(' ')
     : get_service_error_message(error)
 }

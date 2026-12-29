@@ -3,10 +3,7 @@ import { count_characters, is_same_text, MESSAGES as LIST_MESSAGES } from '$lib/
 import { ApiError, ApiValidationError } from '$lib/errors'
 import { next_key } from '$lib/repeatable/repeatable'
 import { MESSAGES as SERVICE_MESSAGES } from '$lib/services/service-messages'
-import {
-  get_translation_error_message,
-  has_working_text_marker,
-} from '$lib/translation/translation'
+import { get_translation_error_message, has_working_marker } from '$lib/translation/translation'
 import type { PatchEducationPageRequest } from '../../types/api'
 import type { AdminEducationPage } from '../../types/education'
 
@@ -29,7 +26,7 @@ export const MESSAGES = {
   content_needed: 'Není co zveřejnit. Přidejte aspoň jednu položku nebo fotku.',
   content_published:
     'Zveřejněná stránka musí mít aspoň jednu položku nebo fotku. Pokud nemá být vidět nic, stáhněte ji z webu.',
-  marker: SERVICE_MESSAGES.marker.cs,
+  marker: SERVICE_MESSAGES.marker,
   too_long: LIST_MESSAGES.too_long,
   too_many: LIST_MESSAGES.too_many_items,
 }
@@ -74,7 +71,7 @@ export function get_photo_alt_error(alt: string, is_public: boolean) {
   if (count_characters(text) > EDUCATION_LIMITS.photo_alt) {
     return MESSAGES.too_long(EDUCATION_LIMITS.photo_alt)
   }
-  return is_public && has_working_text_marker(text) ? MESSAGES.marker : ''
+  return is_public && has_working_marker(text) ? MESSAGES.marker : ''
 }
 
 // The checks of the API. `is_public` adds what publishing needs, and what every save of a published
@@ -103,7 +100,7 @@ export function validate_education_form(
           ? required
           : count_characters(value) > limit
             ? MESSAGES.too_long(limit)
-            : is_public && has_working_text_marker(value)
+            : is_public && has_working_marker(value)
               ? MESSAGES.marker
               : ''
       if (error) {

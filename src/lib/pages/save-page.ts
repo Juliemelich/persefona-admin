@@ -21,7 +21,7 @@ import type {
 } from '../../types/page'
 import { validate_document_form } from './document-form'
 import { to_page_request, type PageFormData } from './page-form'
-import { has_any_marker } from './page-messages'
+import { has_working_marker } from '$lib/translation/translation'
 import { has_same_placements, sort_placements } from './placements'
 
 const NEW_ATTACHMENT_TITLE = 'Nová příloha'
@@ -97,7 +97,7 @@ export function validate_attachments(
     }
     if (document.file_size_bytes === null) {
       errors[id] = 'Dokumentu chybí soubor PDF. Doplňte ho, nebo přílohu odeberte.'
-    } else if (has_any_marker(document.title)) {
+    } else if (has_working_marker(document.title)) {
       errors[id] = 'Dokument má v názvu pracovní značku. Upravte ho, nebo přílohu odeberte.'
     }
   }
