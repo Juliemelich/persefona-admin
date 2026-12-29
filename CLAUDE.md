@@ -1,6 +1,6 @@
 # persefona-admin
 
-SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far "Kdo jsme", "Kontakty" and the services). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), courses (list, create/edit, publish/unpublish, delete, the website order), services of "Jak pomáháme" (the „Služby“ menu item: both languages, publish/unpublish, delete, the order of each tab), the texts and photo of the "Vzdělávání" page and course feedbacks (with courses in the „Vzdělávání“ menu group), the "Kdo jsme" page (text, figures, photo), the "Kontakty" page (office hours, directions, outreach), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group), text pages, PDF documents and placements (the „Stránky a dokumenty“ menu item) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
+SvelteKit SPA administration for Persefona. It edits the content of the public website: Czech, and the English translation where a section has one (so far "Kdo jsme", "Kontakty" and the services). On `main`: articles (list, create/edit, publish/unpublish, delete, cover image), links to other media (the „Mediální výstupy“ menu item: list, create/edit, publish/unpublish, delete), courses (list, create/edit, publish/unpublish, delete, the website order), services of "Jak pomáháme" (the „Služby“ menu item: both languages, publish/unpublish, delete, the order of each tab), the texts and photo of the "Vzdělávání" page and course feedbacks (with courses in the „Vzdělávání“ menu group), the "Kdo jsme" page (text, figures, photo), the "Kontakty" page (office hours, directions, outreach), annual reports (list, a draft per year, PDF upload, publish/unpublish, delete), support years with projects and funders (the „Podporují nás“ menu group), text pages, PDF documents and placements (the „Stránky a dokumenty“ menu item) and the staff member's own profile. Shared components for further sections: `UploadArea` (file pick and drop, progress; the page uploads through `api_upload`), `RepeatableList` and `RepeatableGroup` (rows staff add, move and remove), `OrderList` (manual order), `ConfirmDialog` (every destructive action) and `Toaster` (success confirmations only). Further sections come as separate approved tasks; their plan is in `persefona-api/docs/_navrh/SECTIONS.md`. Translations are described under "English translations".
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
@@ -35,7 +35,7 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 - **Taking the last service off a tab** warns that visitors will see only a sentence with the phone.
 - **The note above the title** has the hint „Akreditaci uvádějte jen ověřenou a v přesném znění.“ It must stay.
 - **Details** use the "text with lists" profile. A service without details has no „Více o službě“ button on the website.
-- **`LeaveGuard`** asks before leaving with unsaved changes. The service form, the education page, the feedback form and both order screens use it. It does not ask on the way to `/login`, so an expired session or logging out is never blocked.
+- **`LeaveGuard`** asks before leaving with unsaved changes. The service form, the education page, the feedback form, the media form and both order screens use it. It does not ask on the way to `/login`, so an expired session or logging out is never blocked.
 - Every English message of the API `services` package is translated in `src/lib/services/service-messages.ts`; a new or reworded one needs its translation there and in its spec.
 
 ## Education page and feedbacks
@@ -49,6 +49,16 @@ The „Vzdělávání“ menu group has a plain text heading, as „Podporují n
 - **The quote never goes to the page title, the address or a toast.** The title is „Zpětná vazba č. N“, because the browser history outlives a withdrawn consent. The number is also what the audit keeps.
 - **The website shows the first 6 published ones** (`MAX_ON_WEBSITE`); the list, the form and the order screen mark the others „Na web se nevejde“.
 - The English messages of the API packages `educationpage` and `coursefeedbacks` are translated in the two form modules above; a new or reworded one needs its translation there and in the spec.
+
+## Media items
+
+„Mediální výstupy“ (`/media`, `MediaForm.svelte`, `src/lib/media/media-form.ts`) are links to interviews, reports and articles in other media, shown on `/aktuality` of the website. One list, one form, no manual order: the API sorts by date.
+
+- **Links only.** Never add an embedded player, a picture, a preview read from the other website or a field for the text of the article.
+- **„Vyzkoušet odkaz“** is a link only when the address passes `get_media_url_error`, the same check as in the API; otherwise it is a button that shows the error at the field. It opens a new panel with `rel="noopener noreferrer"`.
+- **The hints must stay:** the name of a medium is a proper name written as the medium writes it (its capitals are never checked), and the title is taken over word for word, even with words we do not use.
+- **Taking the last published item off the website**, or deleting it, warns that the whole section disappears. The list is read again at that moment; when it cannot be read, the question comes without the warning.
+- Every English message of the API `mediaitems` package is translated in `media-form.ts`; a new or reworded one needs its translation there and in its spec.
 
 ## Annual reports
 
