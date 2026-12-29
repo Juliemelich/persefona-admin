@@ -4,10 +4,7 @@ import { ApiError, type ApiValidationError } from '$lib/errors'
 import { get_today } from '$lib/feedbacks/feedback-form'
 import { RECORD_ACTION_LABELS } from '$lib/pages/record-actions'
 import { MESSAGES as SERVICE_MESSAGES } from '$lib/services/service-messages'
-import {
-  get_translation_error_message,
-  has_working_text_marker,
-} from '$lib/translation/translation'
+import { get_translation_error_message, has_working_marker } from '$lib/translation/translation'
 import type { MediaItemRequest } from '../../types/api'
 import type { AdminMediaItem } from '../../types/media'
 
@@ -35,7 +32,7 @@ export const MESSAGES = {
   date_range: 'Datum musí být od roku 2005 do dneška.',
   kind_required: 'Vyplňte druh.',
   control_characters: 'Text obsahuje neviditelné znaky. Napište ho prosím ručně.',
-  marker: SERVICE_MESSAGES.marker.cs,
+  marker: SERVICE_MESSAGES.marker,
   too_long: LIST_MESSAGES.too_long,
 }
 
@@ -111,7 +108,7 @@ export function validate_media_form(
       errors[field] = MESSAGES[`${field}_required`]
     } else if (count_characters(value) > MEDIA_LIMITS[field]) {
       errors[field] = MESSAGES.too_long(MEDIA_LIMITS[field])
-    } else if (is_public && has_working_text_marker(value)) {
+    } else if (is_public && has_working_marker(value)) {
       errors[field] = MESSAGES.marker
     }
   }

@@ -4,19 +4,9 @@ import {
   TRANSLATION_MESSAGES,
   get_translation_error_message,
   get_translation_look,
-  has_working_draft_marker,
-  has_working_text_marker,
+  has_working_marker,
   translate_translation_message,
 } from './translation'
-
-describe('has_working_text_marker', () => {
-  it.each(['[PRACOVNÍ TEXT] x', 'a [pracovní\u00a0text]'])('finds the marker in %j', (text) => {
-    expect(has_working_text_marker(text)).toBe(true)
-  })
-  it.each(['', 'pracovní text', '[WORKING DRAFT]'])('finds none in %j', (text) => {
-    expect(has_working_text_marker(text)).toBe(false)
-  })
-})
 
 describe('get_translation_look', () => {
   it.each([
@@ -30,20 +20,25 @@ describe('get_translation_look', () => {
   })
 })
 
-describe('has_working_draft_marker', () => {
-  // The cases of `TestHasWorkingDraftMarker` in persefona-api.
+describe('has_working_marker', () => {
+  // The cases of `TestHasWorkingMarker` in persefona-api.
   it.each([
     '[WORKING DRAFT]',
     'Text [working draft] text',
     '[WORKING\u00a0DRAFT]',
     '[ WORKING \n DRAFT ]',
+    '[PRACOVNÍ TEXT] x',
+    'a [pracovní\u00a0text]',
   ])('finds it in %j', (text) => {
-    expect(has_working_draft_marker(text)).toBe(true)
+    expect(has_working_marker(text)).toBe(true)
   })
 
-  it.each(['', 'a working draft of the law', '[draft]'])('does not find it in %j', (text) => {
-    expect(has_working_draft_marker(text)).toBe(false)
-  })
+  it.each(['', 'a working draft of the law', '[draft]', 'pracovní text'])(
+    'does not find it in %j',
+    (text) => {
+      expect(has_working_marker(text)).toBe(false)
+    }
+  )
 })
 
 describe('API messages', () => {

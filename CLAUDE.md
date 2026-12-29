@@ -21,7 +21,7 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 
 `/contacts` edits the office hours with a note, the directions and the outreach text. Phone numbers, e-mails, the address, the helpline hours and the donation account are in the website code on purpose; the page says so. Two warnings must stay: „Doba linky pomoci se tady nemění.“ at the hours and „Nepište konkrétní místa a časy, kde se scházíte s klienty.“ at the outreach text, in both languages. The hours are a `RepeatableGroup` with `can_move={false}`, because the API sorts them by day and time; a lunch break is two rows of the same day. The API messages are translated in `src/lib/contacts/contacts-form.ts` and `contacts-translation-form.ts`.
 
-"Kdo jsme" and "Kontakty" have no draft: a saved Czech text is public at once, so the API refuses the marker `[PRACOVNÍ TEXT]` in it. The forms check it too (`has_working_text_marker`, `WORKING_TEXT_MESSAGE` in `translation.ts`).
+"Kdo jsme" and "Kontakty" have no draft: a saved Czech text is public at once, so the API refuses a working marker in it. The forms check it too (`has_working_marker`, `WORKING_TEXT_MESSAGE` in `translation.ts`).
 
 ## Services
 
@@ -89,7 +89,7 @@ One menu item, „Stránky a dokumenty“, one form per record. Editors must nev
 A translated page has the tabs „Česky“ and „English“ (`LanguageTabs`) over two forms that stay mounted, so unsaved edits of one language survive a look at the other. Each language is saved and published on its own. The pattern is `AboutTranslationForm.svelte` with `src/lib/about/about-translation-form.ts`. To translate another section:
 
 1. Add the `translations.en` type (`TranslationState` in `src/types/translation.ts` plus the fields) and the `PUT`, `DELETE`, `publish` and `unpublish` calls.
-2. Build the form from the shared parts: `TranslationStatusBadge`, `SourceText` (the saved Czech original, read-only, at every field) and `src/lib/translation/translation.ts` (actions, confirmations, the `[WORKING DRAFT]` marker, shared API messages). A list also shows the badge in a column.
+2. Build the form from the shared parts: `TranslationStatusBadge`, `SourceText` (the saved Czech original, read-only, at every field) and `src/lib/translation/translation.ts` (actions, confirmations, the `[PRACOVNÍ TEXT]` and `[WORKING DRAFT]` markers, both refused in every language, shared API messages). A list also shows the badge in a column.
 3. English inputs and the editor get `lang="en"`. Say what the website does without the translation.
 4. When `is_outdated`, show „Český text se změnil, zkontrolujte překlad.“ and keep „Uložit překlad“ enabled without a change: that save confirms the translation.
 5. Every request returns the whole record, Czech included. Run one at a time and carry unsaved English edits over with a function like `follow_saved_translation`.

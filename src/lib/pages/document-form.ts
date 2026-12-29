@@ -1,7 +1,8 @@
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import type { DocumentRequest } from '../../types/api'
 import type { AdminDocument, DocumentLanguage } from '../../types/page'
-import { PAGE_MARKER_MESSAGE, has_any_marker } from './page-messages'
+import { has_working_marker } from '$lib/translation/translation'
+import { PAGE_MARKER_MESSAGE } from './page-messages'
 import { describe_disappearance, join_list } from './placements'
 import { RECORD_ACTION_LABELS, type RecordAction } from './record-actions'
 
@@ -31,7 +32,7 @@ export function validate_document_form(
   if ([...title].length > MAX_DOCUMENT_TITLE) {
     return { title: `Název může mít nejvýše ${MAX_DOCUMENT_TITLE} znaků.` }
   }
-  return is_public && has_any_marker(title) ? { title: PAGE_MARKER_MESSAGE } : {}
+  return is_public && has_working_marker(title) ? { title: PAGE_MARKER_MESSAGE } : {}
 }
 
 // What a document needs before it goes to the website, besides a finished title.

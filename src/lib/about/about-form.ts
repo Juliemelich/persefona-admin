@@ -3,7 +3,7 @@ import { next_key } from '$lib/repeatable/repeatable'
 import { has_visible_text } from '$lib/articles/reading-minutes'
 import { count_characters } from '$lib/courses/course-form'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
-import { WORKING_TEXT_MESSAGE, has_working_text_marker } from '$lib/translation/translation'
+import { WORKING_TEXT_MESSAGE, has_working_marker } from '$lib/translation/translation'
 import type { AboutPageStat, AdminAboutPage } from '../../types/about-page'
 import type { PatchAboutPageRequest } from '../../types/api'
 
@@ -170,7 +170,7 @@ export function validate_about_form(
     add('text_html', MESSAGES.text_html_too_long)
   } else if (count_characters(get_visible_text(text)) > ABOUT_LIMITS.text) {
     add('text_html', MESSAGES.too_long(ABOUT_LIMITS.text))
-  } else if (has_working_text_marker(get_visible_text(text))) {
+  } else if (has_working_marker(get_visible_text(text))) {
     add('text_html', WORKING_TEXT_MESSAGE)
   }
 
@@ -206,7 +206,7 @@ export function validate_about_form(
       add(`${prefix}.label`, MESSAGES.too_long(ABOUT_LIMITS.stat_label))
     } else if (stats.slice(0, index).some((earlier) => is_same_text(earlier.label, label))) {
       add(`${prefix}.label`, MESSAGES.label_duplicate)
-    } else if (has_working_text_marker(label)) {
+    } else if (has_working_marker(label)) {
       add(`${prefix}.label`, WORKING_TEXT_MESSAGE)
     }
   })
@@ -216,7 +216,7 @@ export function validate_about_form(
     add('photo_alt', MESSAGES.too_long(ABOUT_LIMITS.photo_alt))
   } else if (alt === '' && has_photo) {
     add('photo_alt', MESSAGES.alt_required)
-  } else if (has_working_text_marker(alt)) {
+  } else if (has_working_marker(alt)) {
     add('photo_alt', WORKING_TEXT_MESSAGE)
   }
 

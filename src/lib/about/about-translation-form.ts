@@ -4,7 +4,7 @@ import { count_characters } from '$lib/courses/course-form'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
 import {
   TRANSLATION_MESSAGES,
-  has_working_draft_marker,
+  has_working_marker,
   translate_translation_message,
 } from '$lib/translation/translation'
 import type { AboutPageStatLabel, AdminAboutPage } from '../../types/about-page'
@@ -147,15 +147,15 @@ export function validate_about_translation(
     if (text === '') {
       add('text_html', MESSAGES.text_required)
     }
-    if (has_working_draft_marker(text)) {
+    if (has_working_marker(text)) {
       add('text_html', TRANSLATION_MESSAGES.marker)
     }
     stats_labels.forEach(({ label }, index) => {
-      if (has_working_draft_marker(label)) {
+      if (has_working_marker(label)) {
         add(`stats_labels[${index}].label`, TRANSLATION_MESSAGES.marker)
       }
     })
-    if (has_working_draft_marker(photo_alt)) {
+    if (has_working_marker(photo_alt)) {
       add('photo_alt', TRANSLATION_MESSAGES.marker)
     }
   }

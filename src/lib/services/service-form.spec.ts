@@ -107,7 +107,7 @@ describe('validate_service_form', () => {
     expect(Object.keys(validate_service_form(czech(changes), 'cs', false))).toEqual([field])
   })
 
-  it('refuses the marker of the language in every part, only for the website', () => {
+  it('refuses both markers in every part and language, only for the website', () => {
     const marked = (marker: string) =>
       czech({
         title: `${marker} a`,
@@ -119,8 +119,11 @@ describe('validate_service_form', () => {
     const every_field = ['title', 'eyebrow', 'description', 'tags[0]', 'detail_html']
     const working_text = marked('[Pracovní text]')
     const working_draft = marked('[Working draft]')
-    expect(Object.keys(validate_service_form(working_text, 'cs', true))).toEqual(every_field)
-    expect(Object.keys(validate_service_form(working_draft, 'en', true))).toEqual(every_field)
+    for (const language of ['cs', 'en'] as const) {
+      for (const form of [working_text, working_draft]) {
+        expect(Object.keys(validate_service_form(form, language, true))).toEqual(every_field)
+      }
+    }
     expect(validate_service_form(working_text, 'cs', false)).toEqual({})
   })
 })

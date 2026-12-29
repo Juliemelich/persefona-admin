@@ -3,7 +3,7 @@ import { ApiError, type ApiValidationError } from '$lib/errors'
 import {
   TRANSLATION_MESSAGES,
   get_translation_error_message,
-  has_working_draft_marker,
+  has_working_marker,
   translate_translation_message,
 } from '$lib/translation/translation'
 import type { PutContactsPageTranslationRequest } from '../../types/api'
@@ -94,7 +94,7 @@ export function validate_contacts_translation(
     const text = is_note ? form[field] : get_visible_text(form[field])
     if (length_error) {
       errors[field] = length_error
-    } else if (is_public && has_working_draft_marker(text)) {
+    } else if (is_public && has_working_marker(text)) {
       errors[field] = TRANSLATION_MESSAGES.marker
     }
   }
