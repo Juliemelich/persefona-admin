@@ -15,6 +15,7 @@
     RiHandHeartLine,
     RiInformationLine,
     RiLogoutBoxRLine,
+    RiNewspaperLine,
     RiUser3Line,
   } from 'svelte-remixicon'
   import { user } from '$lib/stores/auth'
@@ -76,6 +77,12 @@
         <SidebarNavItem href="/articles">
           <RiArticleLine class="size-5 shrink-0" aria-hidden="true" />
           Články
+        </SidebarNavItem>
+      </li>
+      <li>
+        <SidebarNavItem href="/media">
+          <RiNewspaperLine class="size-5 shrink-0" aria-hidden="true" />
+          Mediální výstupy
         </SidebarNavItem>
       </li>
       <li>

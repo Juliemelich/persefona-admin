@@ -31,3 +31,19 @@ it('groups the screens of the education page', async () => {
     .element(group.getByRole('link', { name: 'Zpětné vazby' }))
     .toHaveAttribute('aria-current', 'page')
 })
+
+it('has the media items right below the articles', async () => {
+  const screen = await render(Sidebar, {
+    is_open: true,
+    is_inert: false,
+    is_logging_out: false,
+    onclose: () => {},
+    onlogout: () => {},
+  })
+  const addresses = screen
+    .getByRole('navigation')
+    .getByRole('link')
+    .elements()
+    .map((link) => link.getAttribute('href'))
+  expect(addresses.slice(0, 2)).toEqual(['/articles', '/media'])
+})

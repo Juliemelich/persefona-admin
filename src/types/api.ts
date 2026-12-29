@@ -4,6 +4,7 @@ import type { AdminArticle, ArticleStatus } from './article'
 import type { AdminContactsPage, OfficeHours } from './contacts-page'
 import type { AdminCourse, CourseProgramBlock, CourseStatus } from './course'
 import type { AdminCourseFeedback, AdminEducationPage, EducationStep } from './education'
+import type { AdminMediaItem } from './media'
 import type {
   AdminDocument,
   AdminPage,
@@ -255,3 +256,10 @@ export type FeedbackRequest = Pick<
   AdminCourseFeedback,
   'quote' | 'signature' | 'course' | 'consent_given_on' | 'consent_form'
 > & { confirm_consent?: boolean }
+
+export type GetMediaItemsResponse = ApiResponse<AdminMediaItem[]>
+
+export type MediaItemResponse = ApiResponse<AdminMediaItem>
+
+// `MediaItemRequest`, always the whole item; a draft needs every field too.
+export type MediaItemRequest = Pick<AdminMediaItem, 'outlet' | 'title' | 'date' | 'kind' | 'url'>
