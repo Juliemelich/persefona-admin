@@ -70,6 +70,8 @@
   let pending = $state<RecordAction | null>(null)
   // The confirmation was taken back because the words changed.
   let is_consent_reset = $state(false)
+  // Somebody has ticked the confirmation since the last save.
+  let is_newly_confirmed = $state(false)
   let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending !== null)
@@ -86,6 +88,7 @@
     clear(field)
     if (form_data.consent_confirmed) {
       form_data.consent_confirmed = false
+      is_newly_confirmed = false
       is_consent_reset = true
     }
   }
@@ -111,12 +114,13 @@
     let is_stored = false
     try {
       if (saved === null || is_dirty) {
-        const request = to_feedback_request(form_data)
+        const request = to_feedback_request(form_data, is_newly_confirmed)
         saved = (await (saved === null ? post_feedback(request) : put_feedback(saved.id, request)))
           .data
         // The stored texts replace the typed ones, trimmed as the API keeps them.
         form_data = to_feedback_form(saved)
         is_consent_reset = false
+        is_newly_confirmed = false
         onfeedback(saved)
         is_stored = true
       }
@@ -128,6 +132,11 @@
       console.error(error)
       if (error instanceof ApiValidationError) {
         errors = get_feedback_field_errors(error)
+        // Somebody else changed the text meanwhile, so the loaded tick is about another wording.
+        if (errors.consent_confirmed) {
+          form_data.consent_confirmed = false
+          is_newly_confirmed = false
+        }
       }
       failure = {
         title: `Zpětnou vazbu se nepodařilo ${publish ? 'zveřejnit' : 'uložit'}`,
@@ -307,6 +316,7 @@
             class="mt-0.5 size-5 shrink-0 cursor-pointer rounded-sm border-admin-control-border text-admin-accent focus:ring-0 focus:ring-offset-0"
             onchange={() => {
               is_consent_reset = false
+              is_newly_confirmed = form_data.consent_confirmed
               clear('consent_confirmed')
             }}
           />

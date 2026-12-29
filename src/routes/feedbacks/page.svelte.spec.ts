@@ -11,7 +11,7 @@ import {
   put_feedback_order,
   unpublish_feedback,
 } from '$lib/api/feedbacks'
-import { ApiError } from '$lib/errors'
+import { ApiError, ApiValidationError } from '$lib/errors'
 import { toast } from '$lib/toast.svelte'
 import '../../app.css'
 import type { AdminCourseFeedback } from '../../types/education'
@@ -58,7 +58,7 @@ const REQUEST = {
   course: FEEDBACK.course,
   consent_given_on: FEEDBACK.consent_given_on,
   consent_form: FEEDBACK.consent_form,
-  consent_confirmed: true,
+  confirm_consent: true,
 }
 
 const render_detail = () =>
@@ -150,6 +150,39 @@ describe('consent', () => {
         quote: 'Testovací 2',
       })
     )
+  })
+
+  it('is not confirmed again by a change of its date', async () => {
+    vi.mocked(get_feedback).mockResolvedValue({ data: PUBLISHED })
+    vi.mocked(put_feedback).mockResolvedValue({
+      data: { ...PUBLISHED, consent_given_on: '2026-12-02' },
+    })
+    const screen = await render_detail()
+    await screen.getByLabelText('Datum souhlasu').fill('2026-12-02')
+    await screen.getByRole('button', { name: 'Uložit změny' }).click()
+    await vi.waitFor(() => expect(put_feedback).toHaveBeenCalledOnce())
+    const request = vi.mocked(put_feedback).mock.calls[0][1]
+    expect(request.consent_given_on).toBe('2026-12-02')
+    expect(request).not.toHaveProperty('confirm_consent')
+  })
+
+  it('shows at the checkbox why the API refused a changed text', async () => {
+    vi.mocked(get_feedback).mockResolvedValue({ data: PUBLISHED })
+    vi.mocked(put_feedback).mockRejectedValue(
+      new ApiValidationError('Validation failed.', [
+        {
+          field: 'consent_confirmed',
+          message: 'The text changed. Confirm the written consent to the new wording.',
+        },
+      ])
+    )
+    const screen = await render_detail()
+    await screen.getByLabelText('Datum souhlasu').fill('2026-12-02')
+    await screen.getByRole('button', { name: 'Uložit změny' }).click()
+    await expect.element(screen.getByText(/platí i pro nové znění, jinak/)).toBeVisible()
+    const confirmed = screen.getByLabelText(/Máme písemný souhlas/)
+    await expect.element(confirmed).toHaveFocus()
+    await expect.element(confirmed).not.toBeChecked()
   })
 
   it('is withdrawn with one confirmed step that deletes the feedback', async () => {

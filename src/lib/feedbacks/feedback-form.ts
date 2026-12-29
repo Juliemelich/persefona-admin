@@ -52,6 +52,8 @@ export const MESSAGES = {
   date_range: 'Datum musí být od roku 2005 do dneška.',
   form_required: 'Vyberte, jak byl souhlas daný.',
   consent_required: 'Bez písemného souhlasu přesně s tímto zněním nejde zpětnou vazbu zveřejnit.',
+  consent_for_change:
+    'Text se změnil. Potvrďte, že písemný souhlas platí i pro nové znění, jinak ho nejde uložit.',
   control_characters: 'Text obsahuje neviditelné znaky. Napište ho prosím ručně.',
   marker: SERVICE_MESSAGES.marker.cs,
   too_long: LIST_MESSAGES.too_long,
@@ -70,15 +72,22 @@ export function to_feedback_form(feedback: AdminCourseFeedback | null): Feedback
 
 const squash = (text: string) => text.trim().split(/\s+/).join(' ')
 
-// Every value as the API stores it: the website shows each text in one paragraph.
-export function to_feedback_request(form: FeedbackFormData): FeedbackRequest {
+// Every value as the API stores it: the website shows each text in one paragraph. The consent is
+// confirmed only when somebody has ticked it since the last save (`is_newly_confirmed`). A tick that
+// was only loaded is left out, so the API decides whether it still holds.
+export function to_feedback_request(
+  form: FeedbackFormData,
+  is_newly_confirmed = false
+): FeedbackRequest {
   return {
     quote: squash(form.quote),
     signature: squash(form.signature),
     course: squash(form.course),
     consent_given_on: form.consent_given_on || null,
     consent_form: form.consent_form,
-    consent_confirmed: form.consent_confirmed,
+    ...(form.consent_confirmed && !is_newly_confirmed
+      ? {}
+      : { confirm_consent: form.consent_confirmed }),
   }
 }
 
@@ -120,7 +129,7 @@ export function validate_feedback_form(
     }
   }
 
-  const needs_consent = is_public || request.consent_confirmed
+  const needs_consent = is_public || form.consent_confirmed
   if (request.consent_given_on === null) {
     if (needs_consent) {
       errors.consent_given_on = MESSAGES.date_required
@@ -131,7 +140,7 @@ export function validate_feedback_form(
   if (request.consent_form === null && needs_consent) {
     errors.consent_form = MESSAGES.form_required
   }
-  if (is_public && !request.consent_confirmed) {
+  if (is_public && !form.consent_confirmed) {
     errors.consent_confirmed = MESSAGES.consent_required
   }
   return errors
@@ -149,6 +158,7 @@ export const FEEDBACK_API_MESSAGES: Record<string, string> = {
   'Form must be paper, email or online_form.': MESSAGES.form_required,
   'Form of the consent is required.': MESSAGES.form_required,
   'Confirm the written consent to exactly this text.': MESSAGES.consent_required,
+  'The text changed. Confirm the written consent to the new wording.': MESSAGES.consent_for_change,
   'Remove the working text marker before publishing.': MESSAGES.marker,
   'Must not contain control characters.': MESSAGES.control_characters,
   'Must list every feedback exactly once.':

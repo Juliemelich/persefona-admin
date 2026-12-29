@@ -248,9 +248,10 @@ export type GetFeedbacksResponse = ApiResponse<AdminCourseFeedback[]>
 
 export type FeedbackResponse = ApiResponse<AdminCourseFeedback>
 
-// `CourseFeedbackRequest`, always the whole feedback. `consent_confirmed` is about exactly the quote,
-// signature and course of the request.
+// `CourseFeedbackRequest`, always the whole feedback. `confirm_consent` true confirms the consent to
+// exactly the quote, signature and course of the request, false takes it back. Without it the API
+// keeps the confirmation only while these three stay the same.
 export type FeedbackRequest = Pick<
   AdminCourseFeedback,
-  'quote' | 'signature' | 'course' | 'consent_given_on' | 'consent_form' | 'consent_confirmed'
->
+  'quote' | 'signature' | 'course' | 'consent_given_on' | 'consent_form'
+> & { confirm_consent?: boolean }

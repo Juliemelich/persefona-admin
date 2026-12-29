@@ -42,6 +42,7 @@ const FIELD_MESSAGES = [
   'Signature is required for publishing.',
   'Course is required for publishing.',
   'Confirm the written consent to exactly this text.',
+  'The text changed. Confirm the written consent to the new wording.',
   'Must list every feedback exactly once.',
   'Must not contain control characters.',
   'Remove the working text marker before publishing.',
@@ -97,6 +98,14 @@ describe('the form', () => {
 
   it('sends an empty date as null', () => {
     expect(to_feedback_request(EMPTY).consent_given_on).toBeNull()
+  })
+
+  it('confirms the consent only when it was ticked now', () => {
+    expect(to_feedback_request(COMPLETE)).not.toHaveProperty('confirm_consent')
+    expect(to_feedback_request(COMPLETE, true).confirm_consent).toBe(true)
+    expect(to_feedback_request({ ...COMPLETE, consent_confirmed: false }).confirm_consent).toBe(
+      false
+    )
   })
 
   it('knows today in the local time', () => {
