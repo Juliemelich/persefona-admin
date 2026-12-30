@@ -104,7 +104,7 @@ Use admin 5174, API `PUBLIC_API_BASE_URL=http://localhost:3001`, PostgreSQL 5434
 Copy the complete color-token names/values from the `@theme` block of `persefona-webapp/src/app.css`; preserve names and define admin surface roles on top. Follow the public site's contrast rules: brand orange is a surface/accent, not text on light backgrounds. Keep the interface simple, clear, and minimalist. WCAG 2.2 AA applies, including keyboard navigation, visible focus, labels, and error states. Verify every UI change at the widths and with the edge-case content listed in the "Responzivita" section of `persefona-api/docs/_navrh/00-pracovni-postup.md`.
 
 - **Lists use `Table.svelte`** with `rows` and `columns`. When the list (not the window) is narrower than `CARDS_BELOW_WIDTH`, it shows cards instead of a table; only one of the two is in the page. Each column says where its value goes on a card (`title`, `status`, `field`, `actions`, `hidden`). Controls in a cell take `is_card` and are 44 px on cards (`size="icon-touch"`, `EditLink`).
-- **Half-typed dates and times:** the browser gives an empty value for them, so bind `is_incomplete` of `Input` and refuse to save with a message from `src/lib/incomplete-input.ts`.
+- **Half-typed dates and times, numbers with a stray character:** the browser gives an empty value for them, so bind `is_incomplete` of `Input` and refuse to save with a message from `src/lib/incomplete-input.ts`.
 - **Wording:** the editors read `Zveřejnit` / `Zveřejněno`, never "Publikovat" / "Publikováno".
 
 ## HTML content contract

@@ -6,10 +6,12 @@ import { api_fetch } from '$lib/api/fetch'
 import {
   INCOMPLETE_DATE_MESSAGE,
   INCOMPLETE_OPTIONAL_DATE_MESSAGE,
+  INCOMPLETE_YEAR_MESSAGE,
   INCOMPLETE_TIME_MESSAGE,
 } from '$lib/incomplete-input'
 import { has_unsaved_changes } from '$lib/unsaved-changes'
 import '../app.css'
+import AboutPage from './about/+page.svelte'
 import ContactsPage from './contacts/+page.svelte'
 import TextPage from './documents/pages/[id]/+page.svelte'
 import FeedbackPage from './feedbacks/[id]/+page.svelte'
@@ -77,6 +79,23 @@ const CONTACTS = {
       office_note: '',
       directions_html: '',
       outreach_html: '',
+    },
+  },
+}
+
+const ABOUT = {
+  text_html: '<p>Text</p>',
+  stats: [],
+  photo_url: null,
+  photo_url_large: null,
+  photo_alt: '',
+  translations: {
+    en: {
+      status: 'missing',
+      is_outdated: false,
+      text_html: '',
+      photo_alt: '',
+      stats_labels: [],
     },
   },
 }
@@ -169,5 +188,36 @@ describe('a date or time typed only in part', () => {
     await vi.waitFor(() => expect(has_unsaved_changes()).toBe(true))
     await userEvent.keyboard('{Backspace}')
     await vi.waitFor(() => expect(has_unsaved_changes()).toBe(false))
+  })
+})
+
+describe('the year of the figures on Kdo jsme', () => {
+  // Without figures the year is optional, so an empty one would be stored without a word.
+  it.each([2025, null])('is not saved as empty when it is not a number: %s', async (stats_year) => {
+    vi.mocked(api_fetch).mockResolvedValue({ data: { ...ABOUT, stats_year } } as never)
+    const screen = await render(AboutPage as Component)
+    const field = screen.getByRole('spinbutton', { name: 'Rok' })
+    await expect.element(field).toBeInTheDocument()
+    const input = field.element() as HTMLInputElement
+    expect(has_unsaved_changes()).toBe(false)
+
+    input.focus()
+    await userEvent.keyboard('{End}e')
+    expect(input.value).toBe('')
+    expect(input.validity.badInput).toBe(true)
+    await vi.waitFor(() => expect(has_unsaved_changes()).toBe(true))
+
+    await screen.getByRole('button', { name: 'Uložit', exact: true }).click()
+    await expect.element(screen.getByText(INCOMPLETE_YEAR_MESSAGE)).toBeVisible()
+    await expect.element(field).toHaveAttribute('aria-invalid', 'true')
+    for (const [, options] of vi.mocked(api_fetch).mock.calls) {
+      expect(options?.method ?? 'GET').toBe('GET')
+    }
+
+    // Without the stray character it is a year again, or an empty field.
+    input.focus()
+    await userEvent.keyboard('{End}{Backspace}')
+    await vi.waitFor(() => expect(has_unsaved_changes()).toBe(false))
+    expect(screen.getByText(INCOMPLETE_YEAR_MESSAGE).query()).toBeNull()
   })
 })

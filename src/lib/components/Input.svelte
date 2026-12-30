@@ -26,7 +26,8 @@
     // With `time`, it is `HH:MM`, or '' while the field is empty or incomplete.
     type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'time'
     element?: HTMLInputElement | null
-    // True while a date or time is typed only in part. The value is '' then, as for an empty field.
+    // True while a date or time is typed only in part, or a number is not a number, such as „2025e“.
+    // The value is the same as for an empty field then.
     is_incomplete?: boolean
     hint?: string
     error?: string
@@ -39,10 +40,10 @@
 
   let is_password_visible = $state(false)
 
-  // The browser fires no `input` while the value stays empty, so a date being typed is checked after
+  // The browser fires no `input` while the value stays empty, so what is being typed is checked after
   // every key too. Listening here keeps the handlers a form passes in.
   $effect(() => {
-    if (!element || (type !== 'date' && type !== 'time')) {
+    if (!element || !['date', 'time', 'number'].includes(type)) {
       return
     }
     const input = element
