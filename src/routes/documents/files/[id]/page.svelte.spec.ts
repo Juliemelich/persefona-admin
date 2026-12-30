@@ -29,7 +29,10 @@ vi.mock('$lib/api/documents', () => ({
   get_document_file_url: (id: string) => `https://api.example.test/v1/admin/documents/${id}/file`,
 }))
 vi.mock('$lib/api/auth', () => ({ get_session: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_document(overrides: Partial<AdminDocument> = {}): AdminDocument {
   return {

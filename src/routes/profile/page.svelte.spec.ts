@@ -12,7 +12,10 @@ vi.mock('$lib/api/auth', () => ({
   patch_profile_email: vi.fn(),
   patch_profile_password: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 const staff = { id: 1, email: 'staff@example.test', full_name: 'Staff Member' }
 const CURRENT = 'current passphrase'

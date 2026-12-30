@@ -25,6 +25,7 @@
   import Card from '$lib/components/Card.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import CourseTable from '$lib/components/CourseTable.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import OrderList from '$lib/components/OrderList.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
@@ -301,3 +302,4 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard is_dirty={is_ordering && is_order_changed} />

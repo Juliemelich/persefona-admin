@@ -28,6 +28,7 @@
   import CardTitle from './CardTitle.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import Label from './Label.svelte'
   import Spinner from './Spinner.svelte'
   import Textarea from './Textarea.svelte'
@@ -72,6 +73,7 @@
   let funders_state = $state<'loading' | 'ok' | 'error'>('loading')
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending !== null)
   let is_dirty = $derived(is_project_form_dirty(form_data, current_project))
@@ -164,6 +166,7 @@
           ? await post_project(request)
           : await patch_project(current_project.id, request)
       if (current_project === null) {
+        guard?.allow()
         await oncreated?.(data)
         return
       }
@@ -217,6 +220,7 @@
       return
     }
     toast.success('Projekt byl smazán.')
+    guard?.allow()
     await ondeleted?.()
   }
 </script>
@@ -389,3 +393,4 @@
 </form>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} {is_dirty} />

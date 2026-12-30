@@ -5,6 +5,7 @@
   import Button from '$lib/components/Button.svelte'
   import Card from '$lib/components/Card.svelte'
   import CardTitle from '$lib/components/CardTitle.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import OrderList from '$lib/components/OrderList.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
@@ -169,3 +170,5 @@
     {/if}
   {/if}
 </div>
+
+<LeaveGuard is_dirty={changed.length > 0} />

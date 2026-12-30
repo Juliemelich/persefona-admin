@@ -12,6 +12,7 @@
   import Input from '$lib/components/Input.svelte'
   import Label from '$lib/components/Label.svelte'
   import LanguageTabs from '$lib/components/LanguageTabs.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import RepeatableGroup from '$lib/components/RepeatableGroup.svelte'
   import RichTextEditor from '$lib/components/RichTextEditor.svelte'
@@ -405,3 +406,5 @@
     </LanguageTabs>
   {/if}
 </div>
+
+<LeaveGuard is_dirty={is_dirty || is_translation_dirty} />

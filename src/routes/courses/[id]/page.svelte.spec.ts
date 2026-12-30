@@ -15,7 +15,10 @@ vi.mock('$lib/api/courses', () => ({
   unpublish_course: vi.fn(),
   delete_course: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_course(overrides: Partial<AdminCourse> = {}): AdminCourse {
   return {

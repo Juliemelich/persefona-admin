@@ -6,6 +6,7 @@
     FUNDER_LIMITS,
     get_funder_error_message,
     get_funder_field_errors,
+    is_funder_form_dirty,
     to_funder_form_data,
     to_funder_request,
     validate_funder_form,
@@ -16,6 +17,7 @@
   import Card from '$lib/components/Card.svelte'
   import CardTitle from '$lib/components/CardTitle.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiValidationError } from '$lib/errors'
@@ -27,6 +29,7 @@
   let server_errors = $state<FunderFormErrors>({})
   let is_saving = $state(false)
   let form_error = $state<{ title: string; text: string } | null>(null)
+  let guard = $state<LeaveGuard | null>(null)
   let name_input = $state<HTMLInputElement | null>(null)
 
   let client_errors = $derived(validate_funder_form(form_data))
@@ -59,6 +62,7 @@
       toast.success('Poskytovatel byl vytvořen. Teď můžete nahrát logo.')
       // The new funder opens for editing in place of this page, so going back does not create
       // another.
+      guard?.allow()
       await goto(resolve('/funders/[id]', { id: data.id }), { replaceState: true })
     } catch (error) {
       console.error(error)
@@ -142,3 +146,5 @@
     </div>
   </form>
 </div>
+
+<LeaveGuard bind:this={guard} is_dirty={is_funder_form_dirty(form_data, null)} />

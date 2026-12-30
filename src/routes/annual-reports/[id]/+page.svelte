@@ -42,6 +42,7 @@
   import CardTitle from '$lib/components/CardTitle.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
@@ -86,6 +87,7 @@
   let unpublish_button = $state<HTMLButtonElement | null>(null)
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let has_file = $derived(report?.file_size_bytes != null)
   let file_url = $derived(report ? get_annual_report_file_url(report.id) : '')
@@ -247,6 +249,7 @@
     toast.success(`${ANNUAL_REPORT_ACTION_DONE[action]}.`)
     if (action === 'delete') {
       // The list loads the reports afresh when it opens, so the deleted one is gone from it.
+      guard?.allow()
       await goto(resolve('/annual-reports'))
       return
     }
@@ -478,3 +481,4 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} is_dirty={is_year_dirty || pending_file !== null || is_uploading} />

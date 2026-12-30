@@ -26,7 +26,10 @@ vi.mock('$lib/api/annual-reports', () => ({
 }))
 // The PDF link checks the session through it before it opens the file.
 vi.mock('$lib/api/auth', () => ({ get_session: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_report(overrides: Partial<AdminAnnualReport> = {}): AdminAnnualReport {
   return {

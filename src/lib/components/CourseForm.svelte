@@ -41,6 +41,7 @@
   import CardTitle from './CardTitle.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import RepeatableGroup from './RepeatableGroup.svelte'
   import RepeatableList from './RepeatableList.svelte'
   import Spinner from './Spinner.svelte'
@@ -76,6 +77,7 @@
   let is_destroyed = false
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   onDestroy(() => {
     is_destroyed = true
@@ -268,6 +270,7 @@
     if (action === 'delete') {
       // Shown on the page the form leaves for, as the form itself goes away.
       toast.success(`${COURSE_ACTION_DONE.delete}.`)
+      guard?.allow()
       await ondeleted?.()
       return
     }
@@ -559,3 +562,4 @@
 </form>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} {is_dirty} />

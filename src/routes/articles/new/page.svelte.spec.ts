@@ -18,7 +18,10 @@ vi.mock('$lib/api/articles', () => ({
   put_article_cover: vi.fn(),
   delete_article_cover: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function words(count: number) {
   return Array.from({ length: count }, () => 'slovo').join(' ')

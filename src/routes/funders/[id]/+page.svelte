@@ -39,6 +39,7 @@
   import CardTitle from '$lib/components/CardTitle.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
@@ -72,6 +73,7 @@
   let delete_error = $state<{ title: string; text: string } | null>(null)
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending !== null)
   let is_dirty = $derived(is_funder_form_dirty(form_data, funder))
@@ -263,6 +265,7 @@
       return
     }
     toast.success('Poskytovatel byl smazán.')
+    guard?.allow()
     await goto(resolve('/funders'))
   }
 </script>
@@ -484,3 +487,7 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard
+  bind:this={guard}
+  is_dirty={(funder !== null && is_dirty) || pending_file !== null || pending === 'upload'}
+/>

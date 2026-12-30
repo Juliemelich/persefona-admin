@@ -21,7 +21,10 @@ vi.mock('$lib/api/support-years', () => ({
   delete_support_year: vi.fn(),
 }))
 vi.mock('$lib/api/projects', () => ({ get_projects: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_project(id: string, title: string, years: number[] = []): AdminProject {
   return {

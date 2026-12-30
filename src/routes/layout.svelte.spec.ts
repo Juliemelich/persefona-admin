@@ -1,7 +1,10 @@
 import { createRawSnippet } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
+import { goto } from '$app/navigation'
+import { post_logout } from '$lib/api/auth'
 import { user } from '$lib/stores/auth'
+import { watch_unsaved_changes } from '$lib/unsaved-changes'
 import '../app.css'
 import Layout from './+layout.svelte'
 
@@ -53,5 +56,37 @@ describe('root layout', () => {
     const screen = await render_layout(() => {})
 
     await expect.element(screen.getByText('Obsah stránky')).toBeVisible()
+  })
+})
+
+describe('logging out', () => {
+  async function click_logout() {
+    user.set(STAFF)
+    const screen = await render_layout(() => {})
+    // The narrow test window has the menu closed off screen.
+    await screen.getByRole('button', { name: 'Otevřít navigaci' }).click()
+    await screen.getByRole('button', { name: 'Odhlásit se', exact: true }).click()
+    return screen
+  }
+
+  it('asks nothing without unsaved changes', async () => {
+    await click_logout()
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'))
+    expect(post_logout).toHaveBeenCalledOnce()
+  })
+
+  it('asks before the session ends and keeps it after a no', async () => {
+    const forget = watch_unsaved_changes(() => true)
+    const screen = await click_logout()
+    const dialog = screen.getByRole('dialog', { name: 'Odhlásit se bez uložení' })
+    await dialog.getByRole('button', { name: 'Zrušit' }).click()
+    expect(post_logout).not.toHaveBeenCalled()
+    await expect.element(screen.getByText('Obsah stránky')).toBeInTheDocument()
+
+    await screen.getByRole('button', { name: 'Odhlásit se', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Odhlásit se bez uložení' }).click()
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'))
+    expect(post_logout).toHaveBeenCalledOnce()
+    forget()
   })
 })

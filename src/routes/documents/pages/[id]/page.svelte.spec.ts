@@ -43,7 +43,10 @@ vi.mock('$lib/api/documents', () => ({
   publish_document: vi.fn(),
   unpublish_document: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('$env/dynamic/public', () => ({
   env: { PUBLIC_WEB_BASE_URL: 'https://web.example.test/' },
 }))

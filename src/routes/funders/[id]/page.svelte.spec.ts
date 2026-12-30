@@ -14,7 +14,10 @@ vi.mock('$lib/api/funders', () => ({
   put_funder_logo: vi.fn(),
   delete_funder_logo: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 // A 1×1 transparent PNG, so the preview images load.
 const LOGO_URL =

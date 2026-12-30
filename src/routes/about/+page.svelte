@@ -44,6 +44,7 @@
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
   import LanguageTabs from '$lib/components/LanguageTabs.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import RepeatableGroup from '$lib/components/RepeatableGroup.svelte'
   import RichTextEditor from '$lib/components/RichTextEditor.svelte'
@@ -580,3 +581,9 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard
+  is_dirty={is_dirty ||
+    is_translation_dirty ||
+    pending_photo_file !== null ||
+    photo_action === 'upload'}
+/>

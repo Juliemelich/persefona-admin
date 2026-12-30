@@ -47,6 +47,7 @@
   import Card from './Card.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import MoreOptions from './MoreOptions.svelte'
   import PlacementFields from './PlacementFields.svelte'
   import RecordActions from './RecordActions.svelte'
@@ -106,6 +107,7 @@
 
   const abort_controller = new AbortController()
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_published = $derived(stored?.status === 'published')
   let are_texts_changed = $derived(is_page_form_dirty(form_data, saved_form))
@@ -287,6 +289,7 @@
         ? 'Stránka byla smazána a její přílohy staženy z webu.'
         : 'Stránka byla smazána.'
     )
+    guard?.allow()
     await (notice
       ? goto(resolve('/documents'), { state: { notice } })
       : goto(resolve('/documents')))
@@ -443,3 +446,4 @@
 </Card>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} {is_dirty} />

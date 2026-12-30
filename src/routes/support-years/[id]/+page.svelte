@@ -44,6 +44,7 @@
   import CardTitle from '$lib/components/CardTitle.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import Label from '$lib/components/Label.svelte'
   import OrderList from '$lib/components/OrderList.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
@@ -98,6 +99,7 @@
   let add_select = $state<HTMLSelectElement | null>(null)
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending !== null)
   let is_dirty = $derived(is_support_year_form_dirty(form_data, year))
@@ -348,6 +350,7 @@
 
     toast.success(`${SUPPORT_YEAR_ACTION_DONE[action]}.`)
     if (action === 'delete' || !result) {
+      guard?.allow()
       await goto(resolve('/support-years'))
       return
     }
@@ -645,3 +648,4 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} is_dirty={is_dirty || is_list_dirty} />
