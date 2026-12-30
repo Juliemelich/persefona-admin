@@ -7,6 +7,7 @@
   import { delete_page, unpublish_page } from '$lib/api/pages'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_OPTIONAL_DATE_MESSAGE } from '$lib/incomplete-input'
   import {
     MAX_PAGE_DATE,
     MIN_PAGE_DATE,
@@ -103,7 +104,8 @@
   let is_more_open = $state(initial_form.effective_on !== '')
   let pending = $state<RecordAction | null>(null)
   let progress = $state<UploadProgress | null>(null)
-  let date_input = $state<HTMLInputElement | null>(null)
+  // A half-typed date, which the form data hold as an empty one.
+  let is_date_incomplete = $state(false)
 
   const abort_controller = new AbortController()
   const confirmation = new Confirmation()
@@ -113,6 +115,7 @@
   let are_texts_changed = $derived(is_page_form_dirty(form_data, saved_form))
   let is_dirty = $derived(
     are_texts_changed ||
+      is_date_incomplete ||
       has_attachment_changes(attachments, stored?.documents ?? []) ||
       !has_same_placements(placements, stored?.placements ?? [])
   )
@@ -166,9 +169,8 @@
   async function save(publish: boolean) {
     const is_public = publish || is_published
     errors = validate_page_form(form_data, is_public)
-    // A half-typed date reads as empty, so it would be cleared without a word.
-    if (date_input?.validity.badInput) {
-      errors.effective_on = 'Doplňte celé datum, nebo ho vymažte.'
+    if (is_date_incomplete) {
+      errors.effective_on = INCOMPLETE_OPTIONAL_DATE_MESSAGE
     }
     attachment_errors = validate_attachments(attachments, library, { is_public, publish })
     placements_error = ''
@@ -422,7 +424,7 @@
         class="max-w-md"
         hint="U podmínek a zásad. Web datum ukáže pod perexem. Stránku samo nezveřejní."
         bind:value={form_data.effective_on}
-        bind:element={date_input}
+        bind:is_incomplete={is_date_incomplete}
         error={errors.effective_on}
         oninput={() => clear('effective_on')}
       />

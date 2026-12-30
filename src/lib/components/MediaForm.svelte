@@ -13,6 +13,7 @@
   } from '$lib/api/media'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_DATE_MESSAGE } from '$lib/incomplete-input'
   import { get_today } from '$lib/feedbacks/feedback-form'
   import {
     FIRST_MEDIA_DATE,
@@ -65,7 +66,9 @@
 
   let is_busy = $derived(pending !== null)
   let is_published = $derived(item?.status === 'published')
-  let is_dirty = $derived(is_media_form_dirty(form_data, to_media_form(item)))
+  // A half-typed date, which the form data hold as an empty one.
+  let is_date_incomplete = $state(false)
+  let is_dirty = $derived(is_media_form_dirty(form_data, to_media_form(item)) || is_date_incomplete)
   let url_error = $derived(get_media_url_error(form_data.url))
 
   function clear(field: MediaField) {
@@ -88,6 +91,9 @@
 
   async function save(publish: boolean) {
     errors = validate_media_form(form_data, publish || is_published)
+    if (is_date_incomplete) {
+      errors.date = INCOMPLETE_DATE_MESSAGE
+    }
     if (Object.keys(errors).length > 0) {
       await focus_first_error()
       return false
@@ -258,6 +264,7 @@
       max={get_today()}
       hint="Podle data se výstupy na webu samy řadí, nejnovější je první."
       bind:value={form_data.date}
+      bind:is_incomplete={is_date_incomplete}
       error={errors.date}
       oninput={() => clear('date')}
     />

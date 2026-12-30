@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements'
+  import { untrack } from 'svelte'
+  import { on } from 'svelte/events'
   import { RiEyeCloseLine, RiEyeLine } from 'svelte-remixicon'
   import Label from './Label.svelte'
 
@@ -8,6 +10,7 @@
     id,
     value = $bindable(),
     element = $bindable(null),
+    is_incomplete = $bindable(false),
     class: class_name,
     type = 'text',
     hint,
@@ -23,6 +26,8 @@
     // With `time`, it is `HH:MM`, or '' while the field is empty or incomplete.
     type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'time'
     element?: HTMLInputElement | null
+    // True while a date or time is typed only in part. The value is '' then, as for an empty field.
+    is_incomplete?: boolean
     hint?: string
     error?: string
     // Keeps the label for assistive technology only, where the surroundings already name the field.
@@ -33,6 +38,28 @@
   } = $props()
 
   let is_password_visible = $state(false)
+
+  // The browser fires no `input` while the value stays empty, so a date being typed is checked after
+  // every key too. Listening here keeps the handlers a form passes in.
+  $effect(() => {
+    if (!element || (type !== 'date' && type !== 'time')) {
+      return
+    }
+    const input = element
+    const check = () => {
+      if (untrack(() => is_incomplete) !== input.validity.badInput) {
+        is_incomplete = input.validity.badInput
+      }
+    }
+    check()
+    const stop = (['input', 'keyup', 'blur'] as const).map((name) =>
+      on(input, name, check, { capture: true })
+    )
+    return () => {
+      stop.forEach((off) => off())
+      is_incomplete = false
+    }
+  })
 
   let input_type = $derived(type === 'password' && is_password_visible ? 'text' : type)
   let message_id = $derived(error || hint ? `${id}-message` : undefined)
