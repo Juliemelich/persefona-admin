@@ -26,7 +26,10 @@ vi.mock('$lib/api/annual-reports', () => ({
 }))
 // The PDF link checks the session through it before it opens the file.
 vi.mock('$lib/api/auth', () => ({ get_session: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_report(overrides: Partial<AdminAnnualReport> = {}): AdminAnnualReport {
   return {
@@ -74,11 +77,11 @@ describe('annual report page', () => {
   it('keeps Publish disabled without a file and says why', async () => {
     const screen = await render_page()
 
-    const publish = screen.getByRole('button', { name: 'Publikovat' })
+    const publish = screen.getByRole('button', { name: 'Zveřejnit' })
     await expect.element(publish).toBeDisabled()
     await expect
       .element(publish)
-      .toHaveAccessibleDescription('Publikovat půjde, až nahrajete soubor PDF.')
+      .toHaveAccessibleDescription('Zveřejnit půjde, až nahrajete soubor PDF.')
     await expect.element(screen.getByText('PDF neobsahuje osobní údaje klientů.')).toBeVisible()
     await expect.element(screen.getByLabelText('Vybrat PDF')).toBeVisible()
   })
@@ -94,9 +97,9 @@ describe('annual report page', () => {
     await expect
       .element(screen.getByRole('link', { name: /Otevřít PDF/ }))
       .toHaveAttribute('href', 'https://api.example.test/v1/admin/annual-reports/7/file')
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeEnabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeEnabled()
     await expect.element(screen.getByLabelText('Vybrat jiné PDF')).toBeVisible()
-    expect(toast_texts()).toEqual(['Soubor byl nahrán. Zprávu teď můžete publikovat.'])
+    expect(toast_texts()).toEqual(['Soubor byl nahrán. Zprávu teď můžete zveřejnit.'])
   })
 
   it('explains a refused file in Czech and offers to send it again', async () => {
@@ -160,11 +163,11 @@ describe('annual report page', () => {
     })
     const screen = await render_page(make_report(WITH_FILE))
 
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     expect(publish_annual_report).toHaveBeenCalledWith('7')
     await expect.element(screen.getByRole('button', { name: 'Stáhnout z webu' })).toHaveFocus()
-    expect(toast_texts()).toEqual(['Zpráva byla publikována.'])
+    expect(toast_texts()).toEqual(['Zpráva byla zveřejněna.'])
   })
 
   it('deletes only after a confirmation and returns to the list', async () => {

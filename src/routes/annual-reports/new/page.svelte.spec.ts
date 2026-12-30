@@ -8,7 +8,10 @@ import '../../../app.css'
 import Page from './+page.svelte'
 
 vi.mock('$lib/api/annual-reports', () => ({ post_annual_report: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 const CURRENT_YEAR = new Date().getFullYear()
 

@@ -46,6 +46,7 @@
   import Card from './Card.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import RichTextEditor from './RichTextEditor.svelte'
   import Spinner from './Spinner.svelte'
   import Textarea from './Textarea.svelte'
@@ -105,8 +106,13 @@
   let is_destroyed = false
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending_action !== null || cover_action !== null)
+  // Leaving would also drop a picked cover: one waiting for another try, or one being uploaded.
+  let has_unsaved = $derived(
+    has_unsaved_changes || pending_cover_file !== null || cover_action === 'upload'
+  )
   // Once every byte is sent the API still resizes the image, which can take a while.
   let is_processing_upload = $derived(
     upload_progress !== null && upload_progress.loaded >= upload_progress.total
@@ -253,6 +259,7 @@
       // An article created in this form opens for editing once published, also after a retry,
       // unless a picked cover still waits for a retry.
       if (initial_article === null && pending_cover_file === null) {
+        guard?.allow()
         await oncreated?.(data)
       } else {
         toast.success(`${ARTICLE_ACTION_DONE.publish}.`)
@@ -311,6 +318,7 @@
     if (action === 'delete') {
       // Shown on the page the form leaves for, as the form itself goes away.
       toast.success(`${ARTICLE_ACTION_DONE.delete}.`)
+      guard?.allow()
       await ondeleted?.()
       return
     }
@@ -396,6 +404,7 @@
       // An article created in this form opens for editing only now, as leaving earlier would cancel
       // the upload. Edits made meanwhile are not saved yet, so the form stays to keep them.
       if (initial_article === null && !has_unsaved_changes) {
+        guard?.allow()
         await oncreated?.(data)
       }
     } catch (error) {
@@ -463,7 +472,7 @@
         <dd class="grid gap-1">
           <code class="font-mono text-xs break-all">{current_article.slug}</code>
           <span class="text-admin-canvas-muted">
-            Slug vytváří API z názvu. Po prvním publikování se už nemění.
+            Slug vytváří API z názvu. Po prvním zveřejnění se už nemění.
           </span>
         </dd>
       </dl>
@@ -471,7 +480,7 @@
 
     {#if current_article.status === 'published'}
       <p class="leading-6 text-admin-canvas-muted">
-        Článek je publikovaný. Uložené změny se na webu projeví hned.
+        Článek je zveřejněný. Uložené změny se na webu projeví hned.
       </p>
     {/if}
   {/if}
@@ -700,17 +709,18 @@
         ? 'Pro uložení vyplňte název, perex a obsah.'
         : !is_valid
           ? 'Před uložením opravte chyby ve formuláři.'
-          : 'Publikovaný článek s obrázkem jde uložit jen s popisem obrázku.'}
+          : 'Zveřejněný článek s obrázkem jde uložit jen s popisem obrázku.'}
     </p>
   {:else if current_article?.status !== 'published'}
     <p id="article-publish-hint" class="-mt-3 text-sm leading-5 text-admin-canvas-muted">
       {cover_alt_error
-        ? 'Pro publikování doplňte popis obrázku.'
+        ? 'Pro zveřejnění doplňte popis obrázku.'
         : current_article && !has_unsaved_changes
-          ? 'Článek se po publikování hned zobrazí na webu.'
-          : 'Publikování nejdřív uloží formulář a pak článek zobrazí na webu.'}
+          ? 'Článek se po zveřejnění hned zobrazí na webu.'
+          : 'Zveřejnění nejdřív uloží formulář a pak článek zobrazí na webu.'}
     </p>
   {/if}
 </form>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} is_dirty={has_unsaved} />

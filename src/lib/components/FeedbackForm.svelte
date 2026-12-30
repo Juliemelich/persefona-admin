@@ -11,6 +11,7 @@
   } from '$lib/api/feedbacks'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_OPTIONAL_DATE_MESSAGE } from '$lib/incomplete-input'
   import {
     CONSENT_FORMS,
     FEEDBACK_LIMITS,
@@ -76,7 +77,11 @@
 
   let is_busy = $derived(pending !== null)
   let is_published = $derived(feedback?.status === 'published')
-  let is_dirty = $derived(is_feedback_form_dirty(form_data, to_feedback_form(feedback)))
+  // A half-typed date, which the form data hold as an empty one.
+  let is_date_incomplete = $state(false)
+  let is_dirty = $derived(
+    is_feedback_form_dirty(form_data, to_feedback_form(feedback)) || is_date_incomplete
+  )
 
   function clear(...fields: FeedbackField[]) {
     errors = Object.fromEntries(
@@ -104,6 +109,9 @@
   async function save(publish: boolean) {
     const was_published = is_published
     errors = validate_feedback_form(form_data, publish || was_published)
+    if (is_date_incomplete) {
+      errors.consent_given_on = INCOMPLETE_OPTIONAL_DATE_MESSAGE
+    }
     if (Object.keys(errors).length > 0) {
       await focus_first_error()
       return false
@@ -273,6 +281,7 @@
         min={FIRST_CONSENT_DATE}
         max={get_today()}
         bind:value={form_data.consent_given_on}
+        bind:is_incomplete={is_date_incomplete}
         error={errors.consent_given_on}
         oninput={() => clear('consent_given_on')}
       />

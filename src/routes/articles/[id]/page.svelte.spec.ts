@@ -27,7 +27,10 @@ vi.mock('$lib/api/articles', () => ({
   delete_article_cover: vi.fn(),
 }))
 vi.mock('$app/state', () => ({ page: { state: {} } }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function words(count: number) {
   return Array.from({ length: count }, () => 'slovo').join(' ')
@@ -212,7 +215,7 @@ describe('edit article page', () => {
       data: { ...article, title: 'Nový název', slug: 'puvodni-nazev' },
     })
 
-    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+    await expect.element(screen.getByText('Zveřejněno', { exact: true })).toBeVisible()
     await fields.title.fill('Nový název')
     await fields.save.click()
 
@@ -258,12 +261,12 @@ describe('article actions on the edit page', () => {
     const { screen } = await render_page()
     vi.mocked(publish_article).mockResolvedValue({ data: published_article })
 
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
-    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
-    await expect.poll(toast_texts).toContain('Článek byl publikován.')
+    await expect.element(screen.getByText('Zveřejněno', { exact: true })).toBeVisible()
+    await expect.poll(toast_texts).toContain('Článek byl zveřejněn.')
     await expect.element(screen.getByRole('button', { name: 'Stáhnout z webu' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Publikovat' }).query()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Zveřejnit' }).query()).toBeNull()
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('7')
     expect(put_article).not.toHaveBeenCalled()
   })
@@ -277,9 +280,9 @@ describe('article actions on the edit page', () => {
     })
 
     await fields.title.fill('Nový název')
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
-    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+    await expect.element(screen.getByText('Zveřejněno', { exact: true })).toBeVisible()
     expect(vi.mocked(put_article).mock.calls[0]).toEqual([
       '7',
       expect.objectContaining({ title: 'Nový název' }),
@@ -294,7 +297,7 @@ describe('article actions on the edit page', () => {
     vi.mocked(put_article).mockRejectedValue(new ApiError('Internal server error.', 500))
 
     await fields.title.fill('Nový název')
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo uložit')
     expect(publish_article).not.toHaveBeenCalled()
@@ -308,15 +311,15 @@ describe('article actions on the edit page', () => {
     vi.mocked(publish_article).mockRejectedValue(new ApiError('Internal server error.', 500))
 
     await fields.perex.fill('Nový perex.')
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Článek se nepodařilo publikovat')
+      .toHaveTextContent('Článek se nepodařilo zveřejnit')
     await expect.element(screen.getByRole('alert')).toHaveTextContent('Změny byly uloženy')
     await expect.element(fields.perex).toHaveValue('Nový perex.')
     await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeEnabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeEnabled()
   })
 
   it('takes the article off the site only after confirmation and keeps unsaved edits', async () => {
@@ -333,14 +336,14 @@ describe('article actions on the edit page', () => {
     await expect.element(dialog).not.toBeInTheDocument()
 
     expect(unpublish_article).not.toHaveBeenCalled()
-    await expect.element(screen.getByText('Publikováno', { exact: true })).toBeVisible()
+    await expect.element(screen.getByText('Zveřejněno', { exact: true })).toBeVisible()
 
     await unpublish.click()
     await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
     await expect.element(screen.getByText('Koncept', { exact: true })).toBeVisible()
     await expect.poll(toast_texts).toContain('Článek byl stažen z webu.')
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeVisible()
     await expect.element(fields.title).toHaveValue('Neuložený název')
     expect(unpublish_article).toHaveBeenCalledExactlyOnceWith('7')
     expect(put_article).not.toHaveBeenCalled()
@@ -408,8 +411,8 @@ describe('cover alt text on the edit page', () => {
     const { screen, fields } = await render_page(
       make_article({ cover_image_url: COVER_URL, cover_image_alt: null })
     )
-    const publish = screen.getByRole('button', { name: 'Publikovat' })
-    const message = 'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'
+    const publish = screen.getByRole('button', { name: 'Zveřejnit' })
+    const message = 'Před zveřejněním popište obrázek pro čtenáře, kteří ho neuvidí.'
 
     // Shown before any publish attempt, not only once the server rejects one.
     await expect.element(fields.cover_image_alt).toHaveAccessibleDescription(message)
@@ -417,7 +420,7 @@ describe('cover alt text on the edit page', () => {
     await expect.element(publish).toBeDisabled()
     await expect
       .element(publish)
-      .toHaveAccessibleDescription('Pro publikování doplňte popis obrázku.')
+      .toHaveAccessibleDescription('Pro zveřejnění doplňte popis obrázku.')
 
     // The draft can still be saved without it.
     await expect.element(fields.save).toBeEnabled()
@@ -446,11 +449,9 @@ describe('cover alt text on the edit page', () => {
     await expect.element(fields.save).toBeDisabled()
     await expect
       .element(fields.save)
-      .toHaveAccessibleDescription(
-        'Publikovaný článek s obrázkem jde uložit jen s popisem obrázku.'
-      )
+      .toHaveAccessibleDescription('Zveřejněný článek s obrázkem jde uložit jen s popisem obrázku.')
     await expect
-      .element(screen.getByText('Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'))
+      .element(screen.getByText('Před zveřejněním popište obrázek pro čtenáře, kteří ho neuvidí.'))
       .toBeVisible()
   })
 
@@ -459,7 +460,7 @@ describe('cover alt text on the edit page', () => {
 
     await expect.element(fields.cover_image_alt).toHaveValue('')
     await expect.element(fields.cover_image_alt).not.toHaveAttribute('aria-invalid')
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeEnabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeEnabled()
   })
 })
 
@@ -534,7 +535,7 @@ describe('cover image on the edit page', () => {
     await expect.element(fields.cover_image_alt).toHaveValue('Kočka na okně')
     expect(put_article).not.toHaveBeenCalled()
     await expect
-      .element(screen.getByText('Publikování nejdřív uloží formulář a pak článek zobrazí na webu.'))
+      .element(screen.getByText('Zveřejnění nejdřív uloží formulář a pak článek zobrazí na webu.'))
       .toBeVisible()
   })
 

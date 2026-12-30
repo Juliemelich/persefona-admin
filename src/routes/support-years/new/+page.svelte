@@ -16,6 +16,7 @@
   import Card from '$lib/components/Card.svelte'
   import CardTitle from '$lib/components/CardTitle.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import Textarea from '$lib/components/Textarea.svelte'
@@ -30,6 +31,7 @@
   let server_errors = $state<SupportYearFormErrors>({})
   let is_saving = $state(false)
   let form_error = $state<{ title: string; text: string } | null>(null)
+  let guard = $state<LeaveGuard | null>(null)
 
   let client_errors = $derived(validate_support_year_form(form_data, MAX_YEAR))
   let visible_errors = $derived.by(() => {
@@ -67,6 +69,7 @@
       })
       toast.success('Koncept roku byl vytvořen. Teď do něj přidejte projekty.')
       // The new year opens for editing in place of this page, so going back does not create another.
+      guard?.allow()
       await goto(resolve('/support-years/[id]', { id: data.id }), { replaceState: true })
     } catch (error) {
       console.error(error)
@@ -91,7 +94,7 @@
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Nový rok podpory"
-    description="Rok se uloží jako koncept. Potom do něj přidáte projekty a publikujete ho."
+    description="Rok se uloží jako koncept. Potom do něj přidáte projekty a zveřejníte ho."
     back={{ href: '/support-years', label: 'Zpět na roky podpory' }}
   />
 
@@ -153,3 +156,5 @@
     </div>
   </form>
 </div>
+
+<LeaveGuard bind:this={guard} is_dirty={form_data.year !== null || form_data.intro.trim() !== ''} />

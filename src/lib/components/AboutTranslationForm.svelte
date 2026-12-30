@@ -204,7 +204,7 @@
       if (Object.keys(client_errors).length > 0) {
         form_error = {
           title: TRANSLATION_ACTION_ERROR_TITLES.publish,
-          text: 'Opravte zvýrazněná pole, překlad uložte a pak ho publikujte.',
+          text: 'Opravte zvýrazněná pole, překlad uložte a pak ho zveřejněte.',
         }
         return
       }
@@ -257,10 +257,10 @@
 
     <p class="leading-6 text-admin-canvas-muted">
       {#if is_published}
-        Překlad je publikovaný. Uložené změny se na anglické stránce ukážou hned. Dokud je
-        angličtina na webu vypnutá, stránku nikdo neuvidí.
+        Překlad je zveřejněný. Uložené změny se na anglické stránce ukážou hned. Dokud je angličtina
+        na webu vypnutá, stránku nikdo neuvidí.
       {:else}
-        Překlad na webu vidět není. Značka {WORKING_DRAFT_MARKER} označuje pracovní text: před publikací
+        Překlad na webu vidět není. Značka {WORKING_DRAFT_MARKER} označuje pracovní text: před zveřejněním
         ho zkontrolujte a značku smažte.
       {/if}
     </p>
@@ -420,7 +420,7 @@
       {#if !is_dirty}
         Žádné neuložené změny překladu.
       {:else if translation.status === 'draft'}
-        Publikovat jde až po uložení změn.
+        Zveřejnit jde až po uložení změn.
       {:else}
         Ukládá se jen anglický překlad, česká verze se nezmění.
       {/if}

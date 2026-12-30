@@ -21,7 +21,10 @@ vi.mock('$lib/api/support-years', () => ({
   delete_support_year: vi.fn(),
 }))
 vi.mock('$lib/api/projects', () => ({ get_projects: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function make_project(id: string, title: string, years: number[] = []): AdminProject {
   return {
@@ -140,10 +143,10 @@ describe('support year page', () => {
   it('allows publishing only with saved projects', async () => {
     const screen = await render_page(make_year({ projects: [] }))
 
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeDisabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeDisabled()
     await expect
       .element(
-        screen.getByText('Publikovat půjde, až do roku přidáte a uložíte aspoň jeden projekt.')
+        screen.getByText('Zveřejnit půjde, až do roku přidáte a uložíte aspoň jeden projekt.')
       )
       .toBeVisible()
   })

@@ -129,12 +129,12 @@ describe('validate_course_form', () => {
     form.title = 'Jen název'
 
     expect(validate_course_form(form, true)).toEqual({
-      field: 'Před publikováním vyplňte obor.',
-      lead: 'Před publikováním vyplňte větu do karty.',
-      hours: 'Před publikováním vyplňte rozsah.',
-      detail_lead: 'Před publikováním vyplňte anotaci.',
-      lektor: 'Před publikováním vyplňte lektorky.',
-      program: 'Před publikováním přidejte do programu aspoň jeden blok.',
+      field: 'Před zveřejněním vyplňte obor.',
+      lead: 'Před zveřejněním vyplňte větu do karty.',
+      hours: 'Před zveřejněním vyplňte rozsah.',
+      detail_lead: 'Před zveřejněním vyplňte anotaci.',
+      lektor: 'Před zveřejněním vyplňte lektorky.',
+      program: 'Před zveřejněním přidejte do programu aspoň jeden blok.',
     })
   })
 
@@ -211,16 +211,12 @@ describe('translate_api_message', () => {
   it.each([
     ['title', 'Title is required.', 'Zadejte název kurzu.'],
     ['title', 'Title is required for publishing.', 'Zadejte název kurzu.'],
-    ['lead', 'Lead is required for publishing.', 'Před publikováním vyplňte větu do karty.'],
-    [
-      'detail_lead',
-      'Detail lead is required for publishing.',
-      'Před publikováním vyplňte anotaci.',
-    ],
+    ['lead', 'Lead is required for publishing.', 'Před zveřejněním vyplňte větu do karty.'],
+    ['detail_lead', 'Detail lead is required for publishing.', 'Před zveřejněním vyplňte anotaci.'],
     [
       'program',
       'At least one program block is required for publishing.',
-      'Před publikováním přidejte do programu aspoň jeden blok.',
+      'Před zveřejněním přidejte do programu aspoň jeden blok.',
     ],
     [
       'field',

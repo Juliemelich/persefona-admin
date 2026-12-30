@@ -6,31 +6,31 @@ import { get_common_error_message } from './annual-report-form'
 export type AnnualReportAction = 'publish' | 'unpublish' | 'delete'
 
 export const ANNUAL_REPORT_ACTION_LABELS: Record<AnnualReportAction, string> = {
-  publish: 'Publikovat',
+  publish: 'Zveřejnit',
   unpublish: 'Stáhnout z webu',
   delete: 'Smazat',
 }
 
 export const ANNUAL_REPORT_ACTION_PROGRESS: Record<AnnualReportAction, string> = {
-  publish: 'Publikování…',
+  publish: 'Zveřejňování…',
   unpublish: 'Stahování z webu…',
   delete: 'Mazání…',
 }
 
 // Without a full stop, so it can open a longer sentence too.
 export const ANNUAL_REPORT_ACTION_DONE: Record<AnnualReportAction, string> = {
-  publish: 'Zpráva byla publikována',
+  publish: 'Zpráva byla zveřejněna',
   unpublish: 'Zpráva byla stažena z webu',
   delete: 'Zpráva byla smazána',
 }
 
 export const ANNUAL_REPORT_ACTION_ERROR_TITLES: Record<AnnualReportAction, string> = {
-  publish: 'Zprávu se nepodařilo publikovat',
+  publish: 'Zprávu se nepodařilo zveřejnit',
   unpublish: 'Zprávu se nepodařilo stáhnout z webu',
   delete: 'Zprávu se nepodařilo smazat',
 }
 
-export const NO_FILE_HINT = 'Publikovat půjde, až nahrajete soubor PDF.'
+export const NO_FILE_HINT = 'Zveřejnit půjde, až nahrajete soubor PDF.'
 
 // Taking a report off the site and deleting it both need an explicit yes. A deleted report and
 // its file disappear for good; this admin cannot bring them back.
@@ -58,12 +58,12 @@ export function get_annual_report_confirmation(
 export function get_annual_report_action_error_message(action: AnnualReportAction, error: unknown) {
   // The only 400 of publishing: the report has no file.
   if (action === 'publish' && error instanceof ApiValidationError) {
-    return 'Zpráva nemá soubor PDF. Nahrajte ho a publikujte znovu.'
+    return 'Zpráva nemá soubor PDF. Nahrajte ho a zveřejněte znovu.'
   }
   if (error instanceof ApiError && error.status === 409) {
     return action === 'publish'
-      ? 'Zpráva už je publikovaná. Mohl ji mezitím publikovat někdo jiný.'
-      : 'Zpráva už není publikovaná. Mohl ji mezitím stáhnout někdo jiný.'
+      ? 'Zpráva už je zveřejněná. Mohl ji mezitím zveřejnit někdo jiný.'
+      : 'Zpráva už není zveřejněná. Mohl ji mezitím stáhnout někdo jiný.'
   }
   return get_common_error_message(error)
 }

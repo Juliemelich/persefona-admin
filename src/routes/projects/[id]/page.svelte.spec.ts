@@ -16,7 +16,10 @@ vi.mock('$lib/api/projects', () => ({
   delete_project: vi.fn(),
 }))
 vi.mock('$lib/api/funders', () => ({ get_funders: vi.fn() }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 const PROJECT: AdminProject = {
   id: '12',

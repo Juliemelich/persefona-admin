@@ -130,12 +130,12 @@ export const MESSAGES = {
 // least one program block.
 export const PUBLISH_REQUIRED_MESSAGES: Record<string, string> = {
   title: MESSAGES.title_required,
-  field: 'Před publikováním vyplňte obor.',
-  lead: 'Před publikováním vyplňte větu do karty.',
-  hours: 'Před publikováním vyplňte rozsah.',
-  detail_lead: 'Před publikováním vyplňte anotaci.',
-  lektor: 'Před publikováním vyplňte lektorky.',
-  program: 'Před publikováním přidejte do programu aspoň jeden blok.',
+  field: 'Před zveřejněním vyplňte obor.',
+  lead: 'Před zveřejněním vyplňte větu do karty.',
+  hours: 'Před zveřejněním vyplňte rozsah.',
+  detail_lead: 'Před zveřejněním vyplňte anotaci.',
+  lektor: 'Před zveřejněním vyplňte lektorky.',
+  program: 'Před zveřejněním přidejte do programu aspoň jeden blok.',
 }
 
 // Compares two items like the API: letter case and runs of spaces do not make them different.

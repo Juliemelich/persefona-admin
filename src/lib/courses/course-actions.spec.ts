@@ -20,7 +20,7 @@ describe('course actions', () => {
     ).toBe('Kurzu chybí povinný obsah. Doplňte zvýrazněná pole a zkuste to znovu.')
     expect(
       get_course_action_error_message('unpublish', new ApiError('Course is not published.', 409))
-    ).toBe('Kurz už není publikovaný. Mohl ho mezitím stáhnout někdo jiný.')
+    ).toBe('Kurz už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný.')
   })
 
   it('treats a rejected order as an outdated list', () => {

@@ -9,11 +9,14 @@
   import { MediaQuery } from 'svelte/reactivity'
   import { post_logout } from '$lib/api/auth'
   import Alert from '$lib/components/Alert.svelte'
+  import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Logo from '$lib/components/Logo.svelte'
   import Sidebar from '$lib/components/Sidebar.svelte'
   import Toaster from '$lib/components/Toaster.svelte'
+  import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiError } from '$lib/errors'
   import { is_authenticated, user } from '$lib/stores/auth'
+  import { has_unsaved_changes } from '$lib/unsaved-changes'
   import { RiMenuLine } from 'svelte-remixicon'
 
   let { children } = $props()
@@ -50,6 +53,7 @@
   }
   let is_logging_out = $state(false)
   let logout_error = $state('')
+  const logout_confirmation = new Confirmation()
 
   function handle_keydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
@@ -69,6 +73,17 @@
 
   async function logout() {
     if (is_logging_out) {
+      return
+    }
+    // Asked before the request: once the session is gone, the changes could not be saved any more.
+    if (
+      has_unsaved_changes() &&
+      !(await logout_confirmation.ask({
+        title: 'Odhlásit se bez uložení',
+        text: 'Máte tu neuložené změny. Když se odhlásíte, přijdete o ně.',
+        confirm_label: 'Odhlásit se bez uložení',
+      }))
+    ) {
       return
     }
 
@@ -152,4 +167,5 @@
   </main>
 {/if}
 
+<ConfirmDialog confirmation={logout_confirmation} />
 <Toaster />

@@ -296,7 +296,7 @@ describe('English translation', () => {
     await expect.element(save).toBeDisabled()
 
     await screen.getByRole('textbox', { name: 'Anglický popis fotky' }).fill(' Room ')
-    await expect.element(screen.getByRole('button', { name: 'Publikovat překlad' })).toBeDisabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit překlad' })).toBeDisabled()
     await save.click()
 
     expect(put_about_page_translation).toHaveBeenCalledWith({
@@ -306,7 +306,7 @@ describe('English translation', () => {
     })
     expect(patch_about_page).not.toHaveBeenCalled()
     await expect.element(save).toBeDisabled()
-    await expect.element(screen.getByRole('button', { name: 'Publikovat překlad' })).toBeEnabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit překlad' })).toBeEnabled()
   })
 
   it('asks to check an outdated translation and lets an unchanged one be confirmed', async () => {
@@ -326,7 +326,7 @@ describe('English translation', () => {
   it('does not publish a working draft and says why at the field', async () => {
     const screen = await render_english({ text_html: '<p>[WORKING DRAFT] Text</p>' })
 
-    await screen.getByRole('button', { name: 'Publikovat překlad' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit překlad' }).click()
 
     await expect.element(screen.getByText(/^Text je pracovní\./)).toBeVisible()
     expect(publish_about_page_translation).not.toHaveBeenCalled()
@@ -341,7 +341,7 @@ describe('English translation', () => {
     })
     const screen = await render_english()
 
-    await screen.getByRole('button', { name: 'Publikovat překlad' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit překlad' }).click()
     await expect
       .element(screen.getByRole('link', { name: /Zobrazit anglickou stránku/ }))
       .toHaveAttribute('href', 'https://web.example.test/en/about-us')
@@ -353,7 +353,7 @@ describe('English translation', () => {
       .getByRole('button', { name: 'Stáhnout překlad z webu' })
       .click()
 
-    await expect.element(screen.getByRole('button', { name: 'Publikovat překlad' })).toBeVisible()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit překlad' })).toBeVisible()
     expect(unpublish_about_page_translation).toHaveBeenCalledOnce()
   })
 

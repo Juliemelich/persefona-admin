@@ -81,6 +81,41 @@
   })
 </script>
 
+{#snippet title_cell(row: Row)}
+  <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved in to_rows -->
+  <a
+    href={row.href}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {row.title}
+  </a>
+  <!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
+{#snippet kind_cell(row: Row)}
+  {row.kind}
+{/snippet}
+
+{#snippet status_cell(row: Row)}
+  <ArticleStatusBadge status={row.status} />
+{/snippet}
+
+{#snippet places_cell(row: Row)}
+  {#if row.places.length > 0}
+    <ul class="grid gap-1">
+      {#each row.places as place, index (index)}
+        <li>{place}</li>
+      {/each}
+    </ul>
+  {:else}
+    Nikde
+  {/if}
+{/snippet}
+
+{#snippet date_cell(row: Row)}
+  <Datetime datetime={row.updated_at} />
+{/snippet}
+
 <svelte:head>
   <title>Stránky a dokumenty | Persefona administrace</title>
 </svelte:head>
@@ -137,48 +172,29 @@
           Změnit pořadí na webu
         </a>
       </div>
-      <Table aria-labelledby="documents-heading">
-        {#snippet head()}
-          <th scope="col">Název</th>
-          <th scope="col">Druh</th>
-          <th scope="col">Stav</th>
-          <th scope="col">Kde se ukáže</th>
-          <th scope="col" class="text-nowrap">Naposledy upraveno</th>
-        {/snippet}
-
-        {#each rows as row (row.key)}
-          <tr>
-            <td class="min-w-60">
-              <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved in to_rows -->
-              <a
-                href={row.href}
-                class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-              >
-                {row.title}
-              </a>
-              <!-- eslint-enable svelte/no-navigation-without-resolve -->
-            </td>
-            <td class="text-nowrap">{row.kind}</td>
-            <td><ArticleStatusBadge status={row.status} /></td>
-            <td class="min-w-60 wrap-anywhere">
-              {#if row.places.length > 0}
-                <ul class="grid gap-1">
-                  {#each row.places as place, index (index)}
-                    <li>{place}</li>
-                  {/each}
-                </ul>
-              {:else}
-                Nikde
-              {/if}
-            </td>
-            <td><Datetime datetime={row.updated_at} /></td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan={5} class="text-center">Zatím tu nic není.</td>
-          </tr>
-        {/each}
-      </Table>
+      <Table
+        {rows}
+        get_key={(row) => row.key}
+        columns={[
+          { label: 'Název', cell: title_cell, card: 'title', class: 'min-w-60' },
+          { label: 'Druh', cell: kind_cell, card: 'field', class: 'text-nowrap' },
+          { label: 'Stav', cell: status_cell, card: 'status' },
+          {
+            label: 'Kde se ukáže',
+            cell: places_cell,
+            card: 'field',
+            class: 'min-w-60 wrap-anywhere',
+          },
+          {
+            label: 'Naposledy upraveno',
+            cell: date_cell,
+            card: 'field',
+            head_class: 'text-nowrap',
+          },
+        ]}
+        empty_text="Zatím tu nic není."
+        aria-labelledby="documents-heading"
+      />
     </section>
   {/if}
 </div>

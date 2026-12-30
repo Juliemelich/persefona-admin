@@ -9,7 +9,7 @@
   // The new article opens for editing in place of this page, so going back does not create another.
   async function open_created(article: AdminArticle) {
     toast.success(
-      article.status === 'published' ? 'Článek byl vytvořen a publikován.' : 'Koncept byl vytvořen.'
+      article.status === 'published' ? 'Článek byl vytvořen a zveřejněn.' : 'Koncept byl vytvořen.'
     )
     await goto(resolve('/articles/[id]', { id: article.id }), { replaceState: true })
   }
@@ -27,7 +27,7 @@
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Nový článek"
-    description="Článek uložte jako koncept, nebo ho rovnou publikujte."
+    description="Článek uložte jako koncept, nebo ho rovnou zveřejněte."
     back={{ href: '/articles', label: 'Zpět na články' }}
   />
 

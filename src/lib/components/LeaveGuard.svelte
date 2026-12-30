@@ -1,15 +1,19 @@
 <script lang="ts">
   import { beforeNavigate, goto } from '$app/navigation'
   import { resolve } from '$app/paths'
+  import { onMount } from 'svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
+  import { watch_unsaved_changes } from '$lib/unsaved-changes'
   import ConfirmDialog from './ConfirmDialog.svelte'
 
-  // Asks before leaving a screen with unsaved changes.
+  // Asks before leaving a screen with unsaved changes. Logging out asks in the root layout.
   let { is_dirty }: { is_dirty: boolean } = $props()
 
   let is_leaving = false
 
   const confirmation = new Confirmation()
+
+  onMount(() => watch_unsaved_changes(() => is_dirty && !is_leaving))
 
   // For a step that leaves on purpose, such as after deleting the record.
   export function allow() {
@@ -17,7 +21,7 @@
   }
 
   beforeNavigate((navigation) => {
-    // Signed out, nothing could be saved here anyway.
+    // Signed out, nothing could be saved here anyway. Logging out has already asked.
     const is_signed_out = navigation.to?.url.pathname === resolve('/login')
     if (is_leaving || is_signed_out || !is_dirty) {
       return

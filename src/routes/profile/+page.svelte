@@ -5,6 +5,7 @@
   import Card from '$lib/components/Card.svelte'
   import CardTitle from '$lib/components/CardTitle.svelte'
   import Input from '$lib/components/Input.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
   import { ApiError, ApiValidationError } from '$lib/errors'
@@ -36,6 +37,12 @@
   let password_confirmation_element = $state<HTMLInputElement | null>(null)
   let is_saving_password = $state(false)
   let password_error = $state('')
+
+  let has_unsaved = $derived(
+    email_form.email.trim() !== ($user?.email ?? '') ||
+      email_form.current_password !== '' ||
+      Object.values(password_form).some((value) => value !== '')
+  )
 
   function count_characters(value: string) {
     return [...value].length
@@ -372,3 +379,5 @@
     </form>
   </Card>
 </div>
+
+<LeaveGuard is_dirty={has_unsaved} />

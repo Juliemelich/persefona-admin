@@ -35,7 +35,7 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 - **Taking the last service off a tab** warns that visitors will see only a sentence with the phone.
 - **The note above the title** has the hint „Akreditaci uvádějte jen ověřenou a v přesném znění.“ It must stay.
 - **Details** use the "text with lists" profile. A service without details has no „Více o službě“ button on the website.
-- **`LeaveGuard`** asks before leaving with unsaved changes. The service form, the education page, the feedback form, the media form and both order screens use it. It does not ask on the way to `/login`, so an expired session or logging out is never blocked.
+- **`LeaveGuard`** asks before leaving with unsaved changes. Every form and order screen uses it. It does not ask on the way to `/login`, so an expired session is never blocked; the logout button asks first through `has_unsaved_changes()` (`src/lib/unsaved-changes.ts`). Call `guard?.allow()` before your own `goto` after saving. A new form belongs in the `FORMS` table of `src/routes/leave-guard.svelte.spec.ts`.
 - Every English message of the API `services` package is translated in `src/lib/services/service-messages.ts`; a new or reworded one needs its translation there and in its spec.
 
 ## Education page and feedbacks
@@ -62,7 +62,7 @@ The „Vzdělávání“ menu group has a plain text heading, as „Podporují n
 
 ## Annual reports
 
-A report is created with its year only (1990 to the current year) and gets its PDF on its edit page; „Publikovat“ stays disabled until there is a file. The PDF is uploaded as soon as it is picked, through `UploadArea` and `api_upload`; the checklist next to it (no personal data of clients, nothing internal in the file properties) stays, since the API does not strip PDF metadata. „Otevřít PDF“ always uses the staff route `GET /v1/admin/annual-reports/{id}/file` (works for drafts, needs the session cookie), never the public `file_url`, which answers only for published reports; `open_file_in_new_tab` checks the session first so an expired access token is refreshed before the new tab loads. The English API messages for the year and the file are translated in `src/lib/annual-reports/annual-report-form.ts`; a new or reworded message needs its translation there and in the list its spec checks.
+A report is created with its year only (1990 to the current year) and gets its PDF on its edit page; „Zveřejnit“ stays disabled until there is a file. The PDF is uploaded as soon as it is picked, through `UploadArea` and `api_upload`; the checklist next to it (no personal data of clients, nothing internal in the file properties) stays, since the API does not strip PDF metadata. „Otevřít PDF“ always uses the staff route `GET /v1/admin/annual-reports/{id}/file` (works for drafts, needs the session cookie), never the public `file_url`, which answers only for published reports; `open_file_in_new_tab` checks the session first so an expired access token is refreshed before the new tab loads. The English API messages for the year and the file are translated in `src/lib/annual-reports/annual-report-form.ts`; a new or reworded message needs its translation there and in the list its spec checks.
 
 ## Support years, projects and funders
 
@@ -102,6 +102,10 @@ Use admin 5174, API `PUBLIC_API_BASE_URL=http://localhost:3001`, PostgreSQL 5434
 ## Visual design and accessibility
 
 Copy the complete color-token names/values from the `@theme` block of `persefona-webapp/src/app.css`; preserve names and define admin surface roles on top. Follow the public site's contrast rules: brand orange is a surface/accent, not text on light backgrounds. Keep the interface simple, clear, and minimalist. WCAG 2.2 AA applies, including keyboard navigation, visible focus, labels, and error states. Verify every UI change at the widths and with the edge-case content listed in the "Responzivita" section of `persefona-api/docs/_navrh/00-pracovni-postup.md`.
+
+- **Lists use `Table.svelte`** with `rows` and `columns`. When the list (not the window) is narrower than `CARDS_BELOW_WIDTH`, it shows cards instead of a table; only one of the two is in the page. Each column says where its value goes on a card (`title`, `status`, `field`, `actions`, `hidden`). Controls in a cell take `is_card` and are 44 px on cards (`size="icon-touch"`, `EditLink`).
+- **Half-typed dates and times, numbers with a stray character:** the browser gives an empty value for them, so bind `is_incomplete` of `Input` and refuse to save with a message from `src/lib/incomplete-input.ts`.
+- **Wording:** the editors read `Zveřejnit` / `Zveřejněno`, never "Publikovat" / "Publikováno".
 
 ## HTML content contract
 

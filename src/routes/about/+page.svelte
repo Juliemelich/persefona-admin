@@ -44,6 +44,7 @@
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
   import Input from '$lib/components/Input.svelte'
   import LanguageTabs from '$lib/components/LanguageTabs.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import RepeatableGroup from '$lib/components/RepeatableGroup.svelte'
   import RichTextEditor from '$lib/components/RichTextEditor.svelte'
@@ -52,6 +53,7 @@
   import UploadArea from '$lib/components/UploadArea.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_YEAR_MESSAGE } from '$lib/incomplete-input'
   import { next_key } from '$lib/repeatable/repeatable'
   import { create_about_editor } from '$lib/tiptap/about-editor'
   import { toast } from '$lib/toast.svelte'
@@ -81,6 +83,8 @@
   // The editor reads its text once; a new key remounts it with the text the API stored.
   let editor_key = $state(0)
 
+  // Something is typed in the year that is not a number, so the form holds no year.
+  let is_year_incomplete = $state(false)
   let touched = $state<Record<string, boolean>>({})
   let is_submitted = $state(false)
   let server_errors = $state<AboutFormErrors>({})
@@ -106,11 +110,14 @@
   let is_czech_busy = $derived(is_saving || photo_action !== null)
   let is_busy = $derived(is_czech_busy || is_translation_busy)
   let is_dirty = $derived(
-    form_data !== null && saved_form !== null && is_about_form_dirty(form_data, saved_form)
+    form_data !== null &&
+      saved_form !== null &&
+      (is_year_incomplete || is_about_form_dirty(form_data, saved_form))
   )
-  let client_errors = $derived(
-    form_data ? validate_about_form(form_data, has_photo, LAST_YEAR) : {}
-  )
+  let client_errors = $derived<AboutFormErrors>({
+    ...(form_data ? validate_about_form(form_data, has_photo, LAST_YEAR) : {}),
+    ...(is_year_incomplete ? { stats_year: INCOMPLETE_YEAR_MESSAGE } : {}),
+  })
   let visible_errors = $derived.by(() => {
     const errors: AboutFormErrors = {}
     for (const [name, message] of Object.entries(client_errors)) {
@@ -450,7 +457,7 @@
 
             <p class="leading-6 text-admin-canvas-muted">
               Pod text web sám doplní větu „Co jsme za jednotlivé roky udělali, najdete ve výročních
-              zprávách.“ s odkazem na zprávy níž na stránce, pokud je publikovaná aspoň jedna. Do
+              zprávách.“ s odkazem na zprávy níž na stránce, pokud je zveřejněná aspoň jedna. Do
               textu ji nepište.
             </p>
 
@@ -482,6 +489,7 @@
               class="max-w-md"
               hint="Na webu je nadpis „Data za rok …“."
               bind:value={form_data!.stats_year}
+              bind:is_incomplete={is_year_incomplete}
               disabled={is_busy}
               error={visible_errors.stats_year}
               oninput={() => handle_change('stats_year')}
@@ -580,3 +588,9 @@
 </div>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard
+  is_dirty={is_dirty ||
+    is_translation_dirty ||
+    pending_photo_file !== null ||
+    photo_action === 'upload'}
+/>

@@ -46,14 +46,14 @@ describe('get_annual_report_action_error_message', () => {
       { field: 'file', message: 'Upload the PDF before publishing.' },
     ])
     expect(get_annual_report_action_error_message('publish', error)).toBe(
-      'Zpráva nemá soubor PDF. Nahrajte ho a publikujte znovu.'
+      'Zpráva nemá soubor PDF. Nahrajte ho a zveřejněte znovu.'
     )
   })
 
   it('explains a state changed meanwhile', () => {
     const error = new ApiError('Annual report is not published.', 409)
     expect(get_annual_report_action_error_message('unpublish', error)).toContain(
-      'už není publikovaná'
+      'už není zveřejněná'
     )
   })
 

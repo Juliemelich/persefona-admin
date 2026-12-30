@@ -20,7 +20,7 @@
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Nový projekt"
-    description="Projekt se na webu ukáže, až ho přidáte do publikovaného roku podpory."
+    description="Projekt se na webu ukáže, až ho přidáte do zveřejněného roku podpory."
     back={{ href: '/projects', label: 'Zpět na projekty' }}
   />
 

@@ -36,6 +36,7 @@
   import Alert from './Alert.svelte'
   import Button from './Button.svelte'
   import Card from './Card.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
   import Label from './Label.svelte'
@@ -74,6 +75,7 @@
 
   const abort_controller = new AbortController()
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_published = $derived(stored?.status === 'published')
   let has_stored_file = $derived(stored?.file_size_bytes != null)
@@ -197,6 +199,7 @@
       if (action === 'delete') {
         await delete_document(stored.id)
         toast.success('Dokument byl smazán.')
+        guard?.allow()
         await goto(resolve('/documents'))
         return true
       }
@@ -368,3 +371,4 @@
 </Card>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} {is_dirty} />

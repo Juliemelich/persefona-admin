@@ -12,6 +12,7 @@
   import Input from '$lib/components/Input.svelte'
   import Label from '$lib/components/Label.svelte'
   import LanguageTabs from '$lib/components/LanguageTabs.svelte'
+  import LeaveGuard from '$lib/components/LeaveGuard.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import RepeatableGroup from '$lib/components/RepeatableGroup.svelte'
   import RichTextEditor from '$lib/components/RichTextEditor.svelte'
@@ -31,6 +32,7 @@
     type ContactsFormErrors,
   } from '$lib/contacts/contacts-form'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_TIME_MESSAGE } from '$lib/incomplete-input'
   import { create_list_editor } from '$lib/tiptap/list-editor'
   import { toast } from '$lib/toast.svelte'
   import type { AdminContactsPage } from '../../types/contacts-page'
@@ -68,10 +70,25 @@
   let is_translation_busy = $state(false)
   let is_translation_dirty = $state(false)
   let is_busy = $derived(is_saving || is_translation_busy)
-  let is_dirty = $derived(
-    form_data !== null && saved_form !== null && is_contacts_form_dirty(form_data, saved_form)
+  // Half-typed times by row key, which the form data hold as empty ones.
+  let incomplete_times = $state<Record<string, boolean>>({})
+  let time_errors = $derived(
+    Object.fromEntries(
+      (form_data?.office_hours ?? []).flatMap(({ key }, index) =>
+        (['opens_at', 'closes_at'] as const)
+          .filter((field) => incomplete_times[`${key}.${field}`])
+          .map((field) => [`office_hours[${index}].${field}`, INCOMPLETE_TIME_MESSAGE])
+      )
+    )
   )
-  let client_errors = $derived(form_data ? validate_contacts_form(form_data) : {})
+  let is_dirty = $derived(
+    form_data !== null &&
+      saved_form !== null &&
+      (is_contacts_form_dirty(form_data, saved_form) || Object.keys(time_errors).length > 0)
+  )
+  let client_errors = $derived(
+    form_data ? { ...validate_contacts_form(form_data), ...time_errors } : {}
+  )
   let visible_errors = $derived.by(() => {
     const errors: ContactsFormErrors = {}
     for (const [name, message] of Object.entries(client_errors)) {
@@ -283,6 +300,10 @@
                     label="Od"
                     type="time"
                     bind:value={item.opens_at}
+                    bind:is_incomplete={
+                      () => incomplete_times[`${item.key}.opens_at`] ?? false,
+                      (value) => (incomplete_times[`${item.key}.opens_at`] = value)
+                    }
                     disabled={is_busy}
                     error={visible_errors[`${name}.opens_at`]}
                     oninput={() => handle_change('office_hours')}
@@ -293,6 +314,10 @@
                     label="Do"
                     type="time"
                     bind:value={item.closes_at}
+                    bind:is_incomplete={
+                      () => incomplete_times[`${item.key}.closes_at`] ?? false,
+                      (value) => (incomplete_times[`${item.key}.closes_at`] = value)
+                    }
                     disabled={is_busy}
                     error={visible_errors[`${name}.closes_at`]}
                     oninput={() => handle_change('office_hours')}
@@ -405,3 +430,5 @@
     </LanguageTabs>
   {/if}
 </div>
+
+<LeaveGuard is_dirty={is_dirty || is_translation_dirty} />

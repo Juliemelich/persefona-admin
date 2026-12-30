@@ -244,12 +244,12 @@ describe('English translation', () => {
 
   it('does not publish a marked or an empty translation and says why', async () => {
     const marked = await render_english({ office_note: '[WORKING DRAFT] Closed' })
-    await marked.getByRole('button', { name: 'Publikovat překlad' }).click()
+    await marked.getByRole('button', { name: 'Zveřejnit překlad' }).click()
     await expect.element(marked.getByText(/^Text je pracovní\./)).toBeVisible()
     await marked.unmount()
 
     const empty = await render_english({ office_note: '', directions_html: '' })
-    await empty.getByRole('button', { name: 'Publikovat překlad' }).click()
+    await empty.getByRole('button', { name: 'Zveřejnit překlad' }).click()
     await expect.element(empty.getByRole('alert')).toHaveTextContent(NO_TEXT_MESSAGE)
     expect(publish_contacts_page_translation).not.toHaveBeenCalled()
   })
@@ -260,7 +260,7 @@ describe('English translation', () => {
     })
     const screen = await render_english()
 
-    await screen.getByRole('button', { name: 'Publikovat překlad' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit překlad' }).click()
 
     await expect
       .element(screen.getByRole('link', { name: /Zobrazit anglickou stránku/ }))

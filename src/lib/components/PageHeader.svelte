@@ -24,9 +24,9 @@
     <!-- The cast is explained in SidebarNavItem.svelte. -->
     <a
       href={resolve(back.href as '/')}
-      class="inline-flex w-fit items-center gap-1 rounded-md text-sm leading-5 font-semibold text-admin-canvas-fg hover:text-admin-accent"
+      class="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-admin-control-border bg-admin-surface px-4 py-2.5 leading-5 font-semibold text-admin-canvas-fg shadow-xs transition-colors hover:bg-admin-surface-hover"
     >
-      <span aria-hidden="true"><RiArrowLeftLine class="size-4" /></span>
+      <span aria-hidden="true"><RiArrowLeftLine class="size-5" /></span>
       {back.label}
     </a>
   {/if}

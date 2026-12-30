@@ -48,10 +48,10 @@ describe('support years page', () => {
     const screen = await render(Page)
 
     await expect.element(screen.getByRole('table', { name: /Všechny roky/ })).toBeVisible()
-    await expect.element(screen.getByText(/Rok 2025: Rok je publikovaný, ale nemá/)).toBeVisible()
+    await expect.element(screen.getByText(/Rok 2025: Rok je zveřejněný, ale nemá/)).toBeVisible()
     await expect.element(screen.getByText('Na webu není vidět', { exact: true })).toBeVisible()
     // A draft without projects cannot be published yet.
-    await expect.element(screen.getByRole('button', { name: 'Publikovat rok 2024' })).toBeDisabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit rok 2024' })).toBeDisabled()
   })
 
   it('takes a year off the website only after a confirmation', async () => {

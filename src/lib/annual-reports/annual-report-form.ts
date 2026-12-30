@@ -44,7 +44,7 @@ export function get_api_messages(current_year: number): Record<string, string> {
     'Year must be between 1990 and the current year.': `Rok musí být od ${MIN_YEAR} do ${current_year}. Zprávu za rok, který ještě neskončil, nejde přidat dopředu.`,
     'An annual report for this year already exists.':
       'Zpráva za tento rok už existuje. Najdete ji v seznamu výročních zpráv.',
-    'Upload the PDF before publishing.': 'Před publikováním nahrajte soubor PDF.',
+    'Upload the PDF before publishing.': 'Před zveřejněním nahrajte soubor PDF.',
     'A PDF file is required in the "file" field.': 'Vyberte soubor PDF.',
     'The PDF must not exceed 30 MB.': 'PDF může mít nejvýše 30 MB. Zmenšete ho a zkuste to znovu.',
     'The file is not a valid PDF.':

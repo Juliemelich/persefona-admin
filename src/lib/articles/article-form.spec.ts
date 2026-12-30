@@ -77,7 +77,7 @@ describe('validate_article_form', () => {
 describe('get_cover_alt_error', () => {
   it('requires alt text once the article has a cover', () => {
     expect(get_cover_alt_error(make_form({ cover_image_alt: ' ' }), true)).toBe(
-      'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'
+      'Před zveřejněním popište obrázek pro čtenáře, kteří ho neuvidí.'
     )
     expect(get_cover_alt_error(make_form({ cover_image_alt: 'Kočka na okně' }), true)).toBe('')
   })
@@ -141,7 +141,7 @@ describe('get_server_field_errors', () => {
     ])
 
     expect(get_server_field_errors(error).cover_image_alt).toBe(
-      'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.'
+      'Před zveřejněním popište obrázek pro čtenáře, kteří ho neuvidí.'
     )
   })
 

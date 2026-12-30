@@ -18,7 +18,10 @@ vi.mock('$lib/api/articles', () => ({
   put_article_cover: vi.fn(),
   delete_article_cover: vi.fn(),
 }))
-vi.mock('$app/navigation', () => ({ goto: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
+  goto: vi.fn().mockResolvedValue(undefined),
+}))
 
 function words(count: number) {
   return Array.from({ length: count }, () => 'slovo').join(' ')
@@ -494,7 +497,7 @@ describe('publishing a new article', () => {
       return { data: published_article }
     })
     const { screen, fields } = await render_page()
-    const publish = screen.getByRole('button', { name: 'Publikovat' })
+    const publish = screen.getByRole('button', { name: 'Zveřejnit' })
 
     await expect.element(publish).toBeDisabled()
     await fill_valid_form(fields)
@@ -513,7 +516,7 @@ describe('publishing a new article', () => {
     ])
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('12')
     expect(vi.mocked(goto).mock.calls[0]).toEqual(['/articles/12', { replaceState: true }])
-    expect(toast_texts()).toEqual(['Článek byl vytvořen a publikován.'])
+    expect(toast_texts()).toEqual(['Článek byl vytvořen a zveřejněn.'])
   })
 
   it('does not publish when creating the article fails and keeps the values', async () => {
@@ -522,7 +525,7 @@ describe('publishing a new article', () => {
     const { screen, fields } = await render_page()
 
     await fill_valid_form(fields)
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     await expect.element(screen.getByRole('alert')).toHaveTextContent('Článek se nepodařilo uložit')
     expect(publish_article).not.toHaveBeenCalled()
@@ -539,11 +542,11 @@ describe('publishing a new article', () => {
     const { screen, fields } = await render_page()
 
     await fill_valid_form(fields)
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Článek se nepodařilo publikovat')
+      .toHaveTextContent('Článek se nepodařilo zveřejnit')
     await expect.element(screen.getByRole('alert')).toHaveTextContent('Koncept byl uložen.')
     expect(goto).not.toHaveBeenCalled()
     await expect.element(fields.title).toHaveValue('Nový článek')
@@ -554,7 +557,7 @@ describe('publishing a new article', () => {
     await expect.element(screen.getByRole('button', { name: 'Uložit změny' })).toBeVisible()
 
     vi.mocked(publish_article).mockResolvedValue({ data: published_article })
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce())
     expect(post_article).toHaveBeenCalledOnce()

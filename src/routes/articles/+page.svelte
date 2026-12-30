@@ -131,7 +131,7 @@
 </svelte:head>
 
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
-  <PageHeader title="Články" description="Koncepty a publikované články webu Persefona.">
+  <PageHeader title="Články" description="Koncepty a zveřejněné články webu Persefona.">
     {#snippet actions()}
       <a
         href={resolve('/articles/new')}
@@ -186,12 +186,12 @@
 
     <section class="grid gap-3" aria-labelledby="published-heading">
       <h2 id="published-heading" class="text-xl leading-7.5 font-semibold">
-        Publikované <span class="font-normal text-admin-canvas-muted">({published.length})</span>
+        Zveřejněné <span class="font-normal text-admin-canvas-muted">({published.length})</span>
       </h2>
       <ArticleTable
         articles={published}
         status="published"
-        empty_text="Žádné publikované články."
+        empty_text="Žádné zveřejněné články."
         is_busy={pending_action !== null}
         onaction={handle_action}
         aria-labelledby="published-heading"

@@ -91,7 +91,12 @@
     page !== null && Object.keys(to_education_patch(form_data, page)).length > 0
   )
   // A description typed for a photo that is not uploaded yet would be lost too.
-  let has_unsaved = $derived(is_dirty || (!has_photo && form_data.photo_alt.trim() !== ''))
+  let has_unsaved = $derived(
+    is_dirty ||
+      (!has_photo && form_data.photo_alt.trim() !== '') ||
+      pending_photo_file !== null ||
+      photo_action === 'upload'
+  )
 
   onMount(() => {
     const abort_controller = new AbortController()

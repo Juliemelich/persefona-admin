@@ -20,6 +20,7 @@
   } from '$lib/support/project-form'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { INCOMPLETE_DATE_MESSAGE, INCOMPLETE_OPTIONAL_DATE_MESSAGE } from '$lib/incomplete-input'
   import { toast } from '$lib/toast.svelte'
   import type { AdminFunder, AdminProject } from '../../types/support'
   import Alert from './Alert.svelte'
@@ -28,6 +29,7 @@
   import CardTitle from './CardTitle.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
   import Input from './Input.svelte'
+  import LeaveGuard from './LeaveGuard.svelte'
   import Label from './Label.svelte'
   import Spinner from './Spinner.svelte'
   import Textarea from './Textarea.svelte'
@@ -72,18 +74,28 @@
   let funders_state = $state<'loading' | 'ok' | 'error'>('loading')
 
   const confirmation = new Confirmation()
+  let guard = $state<LeaveGuard | null>(null)
 
   let is_busy = $derived(pending !== null)
-  let is_dirty = $derived(is_project_form_dirty(form_data, current_project))
+  // A half-typed date, which the form data hold as an empty one.
+  let is_start_incomplete = $state(false)
+  let is_end_incomplete = $state(false)
+  let is_dirty = $derived(
+    is_project_form_dirty(form_data, current_project) || is_start_incomplete || is_end_incomplete
+  )
   let years_note = $derived.by(() => {
     const years = current_project?.years ?? []
     if (years.length === 0) {
       return 'Projekt zatím není v žádném roce, takže na webu není vidět.'
     }
     const label = years.length === 1 ? 'Rok' : 'Roky'
-    return `${label} ${format_years(years)}. Na webu je vidět v těch, které jsou publikované.`
+    return `${label} ${format_years(years)}. Na webu je vidět v těch, které jsou zveřejněné.`
   })
-  let client_errors = $derived(validate_project_form(form_data))
+  let client_errors = $derived<ProjectFormErrors>({
+    ...validate_project_form(form_data),
+    ...(is_start_incomplete ? { starts_on: INCOMPLETE_DATE_MESSAGE } : {}),
+    ...(is_end_incomplete ? { ends_on: INCOMPLETE_OPTIONAL_DATE_MESSAGE } : {}),
+  })
   let visible_errors = $derived.by(() => {
     const errors: ProjectFormErrors = {}
     for (const [name, message] of Object.entries(client_errors)) {
@@ -164,6 +176,7 @@
           ? await post_project(request)
           : await patch_project(current_project.id, request)
       if (current_project === null) {
+        guard?.allow()
         await oncreated?.(data)
         return
       }
@@ -173,7 +186,7 @@
       is_submitted = false
       toast.success(
         data.years.length > 0
-          ? 'Projekt byl uložen. V publikovaných letech je změna na webu vidět hned.'
+          ? 'Projekt byl uložen. Ve zveřejněných letech je změna na webu vidět hned.'
           : 'Projekt byl uložen.'
       )
     } catch (error) {
@@ -217,6 +230,7 @@
       return
     }
     toast.success('Projekt byl smazán.')
+    guard?.allow()
     await ondeleted?.()
   }
 </script>
@@ -307,6 +321,7 @@
         min={MIN_PROJECT_DATE}
         max={MAX_PROJECT_DATE}
         bind:value={form_data.starts_on}
+        bind:is_incomplete={is_start_incomplete}
         disabled={is_busy}
         error={visible_errors.starts_on}
         oninput={() => clear_server_error('starts_on')}
@@ -320,6 +335,7 @@
         max={MAX_PROJECT_DATE}
         hint="Prázdný konec znamená, že konec zatím není známý. Web pak napíše „od“ a datum začátku."
         bind:value={form_data.ends_on}
+        bind:is_incomplete={is_end_incomplete}
         disabled={is_busy}
         error={visible_errors.ends_on}
         oninput={() => clear_server_error('ends_on')}
@@ -389,3 +405,4 @@
 </form>
 
 <ConfirmDialog {confirmation} />
+<LeaveGuard bind:this={guard} {is_dirty} />

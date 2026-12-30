@@ -48,7 +48,7 @@ describe('list of services', () => {
     expect(violence.getByRole('link').elements()).toHaveLength(2)
     await expect
       .element(violence.getByRole('row', { name: /Sociální/ }))
-      .toHaveTextContent(/Publikováno.*Chybí/)
+      .toHaveTextContent(/Zveřejněno.*Chybí/)
     await expect
       .element(screen.getByRole('table', { name: /Nezvládám vztek/ }).getByRole('link'))
       .toHaveAttribute('href', '/services/4')
