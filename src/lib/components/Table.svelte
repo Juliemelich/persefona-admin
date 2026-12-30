@@ -55,7 +55,10 @@
           >
             <div class="grid grid-cols-1 gap-2">
               {#each titles as column (column.label)}
-                <div class="text-base leading-6 wrap-anywhere">
+                <!-- The padding makes the link a 44 px target without moving anything around it. -->
+                <div
+                  class="-my-2.5 text-base leading-6 wrap-anywhere [&_a]:inline-block [&_a]:py-2.5"
+                >
                   {@render column.cell(row, context)}
                 </div>
               {/each}

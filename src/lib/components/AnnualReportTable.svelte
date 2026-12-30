@@ -62,7 +62,7 @@
 {#snippet title_cell(report: AdminAnnualReport)}
   <a
     href={resolve('/annual-reports/[id]', { id: report.id })}
-    class="rounded-md font-medium text-admin-canvas-fg tabular-nums underline-offset-4 hover:text-admin-accent hover:underline"
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg tabular-nums underline-offset-4 hover:text-admin-accent hover:underline"
   >
     {report.title}
   </a>

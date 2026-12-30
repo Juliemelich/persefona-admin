@@ -56,7 +56,7 @@
 {#snippet title_cell(article: AdminArticle)}
   <a
     href={resolve('/articles/[id]', { id: article.id })}
-    class="rounded-md font-medium text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
   >
     {article.title}
   </a>

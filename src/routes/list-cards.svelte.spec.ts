@@ -53,10 +53,11 @@ describe('lists on a phone', () => {
     await expect.element(card).toHaveTextContent('Naposledy upraveno:')
     expect(screen.getByText('jak-si-rict-o-pomoc').query()).toBeNull()
 
+    const title = card.getByRole('link', { name: 'Jak si říct o pomoc', exact: true })
     const edit = card.getByRole('link', { name: 'Upravit článek Jak si říct o pomoc' })
     const publish = card.getByRole('button', { name: 'Zveřejnit článek Jak si říct o pomoc' })
     const remove = card.getByRole('button', { name: 'Smazat článek Jak si říct o pomoc' })
-    for (const control of [edit, publish, remove]) {
+    for (const control of [title, edit, publish, remove]) {
       const box = control.element().getBoundingClientRect()
       expect(box.width).toBeGreaterThanOrEqual(44)
       expect(box.height).toBeGreaterThanOrEqual(44)
