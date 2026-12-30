@@ -36,6 +36,27 @@
   })
 </script>
 
+{#snippet title_cell(item: AdminMediaItem)}
+  <a
+    href={resolve('/media/[id]', { id: item.id })}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {item.title}
+  </a>
+{/snippet}
+
+{#snippet outlet_cell(item: AdminMediaItem)}
+  {item.outlet}
+{/snippet}
+
+{#snippet date_cell(item: AdminMediaItem)}
+  <time datetime={item.date}>{format_date(item.date)}</time>
+{/snippet}
+
+{#snippet status_cell(item: AdminMediaItem)}
+  <ArticleStatusBadge status={item.status} />
+{/snippet}
+
 <svelte:head>
   <title>Mediální výstupy | Persefona administrace</title>
 </svelte:head>
@@ -68,35 +89,17 @@
     />
   {:else}
     <h2 id="media-heading" class="sr-only">Seznam mediálních výstupů</h2>
-    <Table aria-labelledby="media-heading">
-      {#snippet head()}
-        <th scope="col">Titulek</th>
-        <th scope="col">Médium</th>
-        <th scope="col">Datum</th>
-        <th scope="col">Stav</th>
-      {/snippet}
-
-      {#each items as item (item.id)}
-        <tr>
-          <td class="w-full min-w-60">
-            <a
-              href={resolve('/media/[id]', { id: item.id })}
-              class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-            >
-              {item.title}
-            </a>
-          </td>
-          <td class="min-w-40 wrap-anywhere">{item.outlet}</td>
-          <td class="text-nowrap tabular-nums">
-            <time datetime={item.date}>{format_date(item.date)}</time>
-          </td>
-          <td><ArticleStatusBadge status={item.status} /></td>
-        </tr>
-      {:else}
-        <tr>
-          <td colspan={4} class="text-center">Zatím tu žádný mediální výstup není.</td>
-        </tr>
-      {/each}
-    </Table>
+    <Table
+      rows={items}
+      get_key={(item) => item.id}
+      columns={[
+        { label: 'Titulek', cell: title_cell, card: 'title', class: 'w-full min-w-60' },
+        { label: 'Médium', cell: outlet_cell, card: 'field', class: 'min-w-40 wrap-anywhere' },
+        { label: 'Datum', cell: date_cell, card: 'field', class: 'text-nowrap tabular-nums' },
+        { label: 'Stav', cell: status_cell, card: 'status' },
+      ]}
+      empty_text="Zatím tu žádný mediální výstup není."
+      aria-labelledby="media-heading"
+    />
   {/if}
 </div>

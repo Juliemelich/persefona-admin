@@ -36,6 +36,35 @@
   })
 </script>
 
+{#snippet title_cell(feedback: AdminCourseFeedback)}
+  <a
+    href={resolve('/feedbacks/[id]', { id: feedback.id })}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {shorten_quote(feedback.quote)}
+  </a>
+{/snippet}
+
+{#snippet signature_cell(feedback: AdminCourseFeedback)}
+  {feedback.signature || 'Bez podpisu'}
+  <span class="block text-sm leading-5 text-admin-canvas-muted">
+    {feedback.course || 'Bez kurzu'}
+  </span>
+{/snippet}
+
+{#snippet status_cell(feedback: AdminCourseFeedback)}
+  <ArticleStatusBadge status={feedback.status} />
+  {#if feedback.status === 'published' && !feedback.is_on_website}
+    <span class="mt-1 block text-sm leading-5 text-nowrap text-admin-canvas-muted">
+      {PLACE_LABELS.does_not_fit}
+    </span>
+  {/if}
+{/snippet}
+
+{#snippet number_cell(feedback: AdminCourseFeedback)}
+  {feedback.id}
+{/snippet}
+
 <svelte:head>
   <title>Zpětné vazby | Persefona administrace</title>
 </svelte:head>
@@ -77,45 +106,22 @@
     />
   {:else}
     <h2 id="feedbacks-heading" class="sr-only">Seznam zpětných vazeb</h2>
-    <Table aria-labelledby="feedbacks-heading">
-      {#snippet head()}
-        <th scope="col">Citace</th>
-        <th scope="col">Podpis a kurz</th>
-        <th scope="col">Stav</th>
-        <th scope="col">Číslo</th>
-      {/snippet}
-
-      {#each feedbacks as feedback (feedback.id)}
-        <tr>
-          <td class="w-full min-w-60">
-            <a
-              href={resolve('/feedbacks/[id]', { id: feedback.id })}
-              class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-            >
-              {shorten_quote(feedback.quote)}
-            </a>
-          </td>
-          <td class="min-w-48 wrap-anywhere">
-            {feedback.signature || 'Bez podpisu'}
-            <span class="block text-sm leading-5 text-admin-canvas-muted">
-              {feedback.course || 'Bez kurzu'}
-            </span>
-          </td>
-          <td>
-            <ArticleStatusBadge status={feedback.status} />
-            {#if feedback.status === 'published' && !feedback.is_on_website}
-              <span class="mt-1 block text-sm leading-5 text-nowrap text-admin-canvas-muted">
-                {PLACE_LABELS.does_not_fit}
-              </span>
-            {/if}
-          </td>
-          <td class="tabular-nums">{feedback.id}</td>
-        </tr>
-      {:else}
-        <tr>
-          <td colspan={4} class="text-center">Zatím tu žádná zpětná vazba není.</td>
-        </tr>
-      {/each}
-    </Table>
+    <Table
+      rows={feedbacks}
+      get_key={(feedback) => feedback.id}
+      columns={[
+        { label: 'Citace', cell: title_cell, card: 'title', class: 'w-full min-w-60' },
+        {
+          label: 'Podpis a kurz',
+          cell: signature_cell,
+          card: 'field',
+          class: 'min-w-48 wrap-anywhere',
+        },
+        { label: 'Stav', cell: status_cell, card: 'status' },
+        { label: 'Číslo', cell: number_cell, card: 'field', class: 'tabular-nums' },
+      ]}
+      empty_text="Zatím tu žádná zpětná vazba není."
+      aria-labelledby="feedbacks-heading"
+    />
   {/if}
 </div>

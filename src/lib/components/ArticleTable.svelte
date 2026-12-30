@@ -1,11 +1,13 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
-  import { RiCheckLine, RiDeleteBinLine, RiEditBoxLine, RiEyeOffLine } from 'svelte-remixicon'
+  import { RiCheckLine, RiDeleteBinLine, RiEyeOffLine } from 'svelte-remixicon'
   import { ARTICLE_ACTION_LABELS, type ArticleAction } from '$lib/articles/article-actions'
   import type { AdminArticle, ArticleStatus } from '../../types/article'
   import ArticleStatusBadge from './ArticleStatusBadge.svelte'
   import Button from './Button.svelte'
   import Datetime from './Datetime.svelte'
+  import EditLink from './EditLink.svelte'
+  import type { TableCellContext } from './table-columns'
   import Table from './Table.svelte'
 
   let {
@@ -26,10 +28,15 @@
   } = $props()
 </script>
 
-{#snippet action_button(action: ArticleAction, article: AdminArticle, variant: 'ghost' | 'danger')}
+{#snippet action_button(
+  action: ArticleAction,
+  article: AdminArticle,
+  variant: 'ghost' | 'danger',
+  is_card: boolean
+)}
   <Button
     {variant}
-    size="icon"
+    size={is_card ? 'icon-touch' : 'icon'}
     disabled={is_busy}
     class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
     title={ARTICLE_ACTION_LABELS[action]}
@@ -46,67 +53,62 @@
   </Button>
 {/snippet}
 
-<Table aria-labelledby={labelled_by}>
-  {#snippet head()}
-    <th scope="col">Název</th>
-    <th scope="col">Slug</th>
-    <th scope="col">Stav</th>
-    <th scope="col" class="text-nowrap">
-      {status === 'published' ? 'Zveřejněno' : 'Naposledy upraveno'}
-    </th>
-    <th scope="col" class="w-1 text-end!">Akce</th>
-  {/snippet}
+{#snippet title_cell(article: AdminArticle)}
+  <a
+    href={resolve('/articles/[id]', { id: article.id })}
+    class="rounded-md font-medium text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {article.title}
+  </a>
+{/snippet}
 
-  {#each articles as article (article.id)}
-    <tr>
-      <td class="min-w-60">
-        <a
-          href={resolve('/articles/[id]', { id: article.id })}
-          class="rounded-md font-medium text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-        >
-          {article.title}
-        </a>
-      </td>
-      <td class="break-all">
-        <code class="font-mono text-xs">{article.slug}</code>
-      </td>
-      <td><ArticleStatusBadge status={article.status} /></td>
-      <td>
-        <Datetime
-          datetime={status === 'published' && article.published_at
-            ? article.published_at
-            : article.updated_at}
-        />
-      </td>
-      <td class="text-end">
-        <div class="flex flex-nowrap items-center justify-end gap-1">
-          <a
-            href={is_busy ? undefined : resolve('/articles/[id]', { id: article.id })}
-            aria-disabled={is_busy}
-            role={is_busy ? 'link' : undefined}
-            tabindex={is_busy ? -1 : undefined}
-            class={[
-              'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-colors',
-              'border-transparent bg-transparent text-admin-canvas-fg hover:bg-admin-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent',
-              is_busy && 'cursor-not-allowed opacity-50',
-            ]}
-            title="Upravit"
-            aria-label={`Upravit článek ${article.title}`}
-          >
-            <RiEditBoxLine class="size-5" aria-hidden="true" />
-          </a>
-          {@render action_button(
-            article.status === 'published' ? 'unpublish' : 'publish',
-            article,
-            'ghost'
-          )}
-          {@render action_button('delete', article, 'danger')}
-        </div>
-      </td>
-    </tr>
-  {:else}
-    <tr>
-      <td colspan={5} class="text-center">{empty_text}</td>
-    </tr>
-  {/each}
-</Table>
+{#snippet slug_cell(article: AdminArticle)}
+  <code class="font-mono text-xs">{article.slug}</code>
+{/snippet}
+
+{#snippet status_cell(article: AdminArticle)}
+  <ArticleStatusBadge status={article.status} />
+{/snippet}
+
+{#snippet date_cell(article: AdminArticle)}
+  <Datetime
+    datetime={status === 'published' && article.published_at
+      ? article.published_at
+      : article.updated_at}
+  />
+{/snippet}
+
+{#snippet actions_cell(article: AdminArticle, { is_card }: TableCellContext)}
+  <EditLink
+    href={resolve('/articles/[id]', { id: article.id })}
+    label={`Upravit článek ${article.title}`}
+    is_touch={is_card}
+    is_disabled={is_busy}
+  />
+  {@render action_button(
+    article.status === 'published' ? 'unpublish' : 'publish',
+    article,
+    'ghost',
+    is_card
+  )}
+  {@render action_button('delete', article, 'danger', is_card)}
+{/snippet}
+
+<Table
+  rows={articles}
+  get_key={(article) => article.id}
+  columns={[
+    { label: 'Název', cell: title_cell, card: 'title', class: 'min-w-60' },
+    { label: 'Slug', cell: slug_cell, card: 'hidden', class: 'break-all' },
+    { label: 'Stav', cell: status_cell, card: 'status' },
+    {
+      label: status === 'published' ? 'Zveřejněno' : 'Naposledy upraveno',
+      cell: date_cell,
+      card: 'field',
+      head_class: 'text-nowrap',
+    },
+    { label: 'Akce', cell: actions_cell, card: 'actions' },
+  ]}
+  {empty_text}
+  aria-labelledby={labelled_by}
+/>

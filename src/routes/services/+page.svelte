@@ -47,6 +47,27 @@
   })
 </script>
 
+{#snippet title_cell(service: AdminService)}
+  <a
+    href={resolve('/services/[id]', { id: service.id })}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {service.title}
+  </a>
+{/snippet}
+
+{#snippet status_cell(service: AdminService)}
+  <ArticleStatusBadge status={service.status} />
+{/snippet}
+
+{#snippet english_cell(service: AdminService)}
+  <TranslationStatusBadge state={service.translations.en} />
+{/snippet}
+
+{#snippet date_cell(service: AdminService)}
+  <Datetime datetime={service.updated_at} />
+{/snippet}
+
 <svelte:head>
   <title>Služby | Persefona administrace</title>
 </svelte:head>
@@ -92,34 +113,23 @@
           {group.label}
           <span class="font-normal text-admin-canvas-muted">({group.services.length})</span>
         </h2>
-        <Table aria-labelledby="services-{group.value}-heading">
-          {#snippet head()}
-            <th scope="col">Název</th>
-            <th scope="col">Stav</th>
-            <th scope="col">Angličtina</th>
-            <th scope="col" class="text-nowrap">Naposledy upraveno</th>
-          {/snippet}
-
-          {#each group.services as service (service.id)}
-            <tr>
-              <td class="w-full min-w-60">
-                <a
-                  href={resolve('/services/[id]', { id: service.id })}
-                  class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-                >
-                  {service.title}
-                </a>
-              </td>
-              <td><ArticleStatusBadge status={service.status} /></td>
-              <td><TranslationStatusBadge state={service.translations.en} /></td>
-              <td><Datetime datetime={service.updated_at} /></td>
-            </tr>
-          {:else}
-            <tr>
-              <td colspan={4} class="text-center">Zatím tu žádná služba není.</td>
-            </tr>
-          {/each}
-        </Table>
+        <Table
+          rows={group.services}
+          get_key={(service) => service.id}
+          columns={[
+            { label: 'Název', cell: title_cell, card: 'title', class: 'w-full min-w-60' },
+            { label: 'Stav', cell: status_cell, card: 'status' },
+            { label: 'Angličtina', cell: english_cell, card: 'field' },
+            {
+              label: 'Naposledy upraveno',
+              cell: date_cell,
+              card: 'field',
+              head_class: 'text-nowrap',
+            },
+          ]}
+          empty_text="Zatím tu žádná služba není."
+          aria-labelledby="services-{group.value}-heading"
+        />
       </section>
     {/each}
   {/if}

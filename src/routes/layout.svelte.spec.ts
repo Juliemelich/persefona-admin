@@ -63,8 +63,6 @@ describe('logging out', () => {
   async function click_logout() {
     user.set(STAFF)
     const screen = await render_layout(() => {})
-    // The narrow test window has the menu closed off screen.
-    await screen.getByRole('button', { name: 'Otevřít navigaci' }).click()
     await screen.getByRole('button', { name: 'Odhlásit se', exact: true }).click()
     return screen
   }

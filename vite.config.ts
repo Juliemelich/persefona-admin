@@ -38,6 +38,8 @@ export default defineConfig({
             enabled: true,
             provider: playwright(),
             instances: [{ browser: 'chromium', headless: true }],
+            // Wide enough for the lists to be tables; tests of the cards set their own.
+            viewport: { width: 1280, height: 800 },
           },
 
           include: ['src/**/*.svelte.{test,spec}.{js,ts}'],

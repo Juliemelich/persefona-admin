@@ -1,13 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import {
-    RiAddLine,
-    RiCheckLine,
-    RiDeleteBinLine,
-    RiEditBoxLine,
-    RiEyeOffLine,
-  } from 'svelte-remixicon'
+  import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiEyeOffLine } from 'svelte-remixicon'
   import {
     delete_support_year,
     get_support_years,
@@ -30,9 +24,11 @@
   import ArticleStatusBadge from '$lib/components/ArticleStatusBadge.svelte'
   import Button from '$lib/components/Button.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+  import EditLink from '$lib/components/EditLink.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
+  import type { TableCellContext } from '$lib/components/table-columns'
   import Table from '$lib/components/Table.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { toast } from '$lib/toast.svelte'
@@ -119,6 +115,70 @@
   })
 </script>
 
+{#snippet title_cell(year: AdminSupportYear)}
+  <a
+    href={resolve('/support-years/[id]', { id: year.id })}
+    class="rounded-md font-medium text-admin-canvas-fg tabular-nums underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {year.year}
+  </a>
+{/snippet}
+
+{#snippet status_cell(year: AdminSupportYear)}
+  <div class="flex flex-wrap items-center gap-2">
+    <ArticleStatusBadge status={year.status} />
+    {#if is_hidden_on_web(year)}
+      <span class="text-sm leading-5 font-semibold">Na webu není vidět</span>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet projects_cell(year: AdminSupportYear)}
+  {#if year.projects.length > 0}
+    {year.projects.length}
+  {:else}
+    <span id="support-year-{year.id}-empty">Žádný projekt</span>
+  {/if}
+{/snippet}
+
+{#snippet actions_cell(year: AdminSupportYear, { is_card }: TableCellContext)}
+  {@const is_blocked = year.status === 'draft' && year.projects.length === 0}
+  {@const action = year.status === 'published' ? 'unpublish' : 'publish'}
+  <EditLink
+    href={resolve('/support-years/[id]', { id: year.id })}
+    label="Upravit rok {year.year}"
+    is_touch={is_card}
+    is_disabled={pending_action !== null}
+  />
+  <Button
+    variant="ghost"
+    size={is_card ? 'icon-touch' : 'icon'}
+    disabled={pending_action !== null || is_blocked}
+    class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
+    title={is_blocked ? NO_PROJECTS_HINT : SUPPORT_YEAR_ACTION_LABELS[action]}
+    aria-label="{SUPPORT_YEAR_ACTION_LABELS[action]} rok {year.year}"
+    aria-describedby={is_blocked ? `support-year-${year.id}-empty` : undefined}
+    onclick={() => handle_action(action, year)}
+  >
+    {#if action === 'unpublish'}
+      <RiEyeOffLine class="size-5" aria-hidden="true" />
+    {:else}
+      <RiCheckLine class="size-5" aria-hidden="true" />
+    {/if}
+  </Button>
+  <Button
+    variant="danger"
+    size={is_card ? 'icon-touch' : 'icon'}
+    disabled={pending_action !== null}
+    class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
+    title={SUPPORT_YEAR_ACTION_LABELS.delete}
+    aria-label="{SUPPORT_YEAR_ACTION_LABELS.delete} rok {year.year}"
+    onclick={() => handle_action('delete', year)}
+  >
+    <RiDeleteBinLine class="size-5" aria-hidden="true" />
+  </Button>
+{/snippet}
+
 <svelte:head>
   <title>Roky podpory | Persefona administrace</title>
 </svelte:head>
@@ -174,95 +234,18 @@
       <h2 id="support-years-heading" class="text-xl leading-7.5 font-semibold">
         Všechny roky <span class="font-normal text-admin-canvas-muted">({years.length})</span>
       </h2>
-      <Table aria-labelledby="support-years-heading">
-        {#snippet head()}
-          <th scope="col">Rok</th>
-          <th scope="col">Stav</th>
-          <th scope="col">Projekty</th>
-          <th scope="col" class="w-1 text-end!">Akce</th>
-        {/snippet}
-
-        {#each years as year (year.id)}
-          {@const is_blocked = year.status === 'draft' && year.projects.length === 0}
-          {@const action = year.status === 'published' ? 'unpublish' : 'publish'}
-          <tr>
-            <td>
-              <a
-                href={resolve('/support-years/[id]', { id: year.id })}
-                class="rounded-md font-medium text-admin-canvas-fg tabular-nums underline-offset-4 hover:text-admin-accent hover:underline"
-              >
-                {year.year}
-              </a>
-            </td>
-            <td>
-              <div class="flex flex-wrap items-center gap-2">
-                <ArticleStatusBadge status={year.status} />
-                {#if is_hidden_on_web(year)}
-                  <span class="text-sm leading-5 font-semibold">Na webu není vidět</span>
-                {/if}
-              </div>
-            </td>
-            <td class="tabular-nums">
-              {#if year.projects.length > 0}
-                {year.projects.length}
-              {:else}
-                <span id="support-year-{year.id}-empty">Žádný projekt</span>
-              {/if}
-            </td>
-            <td class="text-end">
-              <div class="flex flex-nowrap items-center justify-end gap-1">
-                <a
-                  href={pending_action
-                    ? undefined
-                    : resolve('/support-years/[id]', { id: year.id })}
-                  aria-disabled={pending_action !== null}
-                  role={pending_action ? 'link' : undefined}
-                  tabindex={pending_action ? -1 : undefined}
-                  class={[
-                    'relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-admin-canvas-fg transition-colors hover:bg-admin-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent',
-                    pending_action && 'cursor-not-allowed opacity-50',
-                  ]}
-                  title="Upravit"
-                  aria-label="Upravit rok {year.year}"
-                >
-                  <RiEditBoxLine class="size-5" aria-hidden="true" />
-                </a>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  disabled={pending_action !== null || is_blocked}
-                  class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
-                  title={is_blocked ? NO_PROJECTS_HINT : SUPPORT_YEAR_ACTION_LABELS[action]}
-                  aria-label="{SUPPORT_YEAR_ACTION_LABELS[action]} rok {year.year}"
-                  aria-describedby={is_blocked ? `support-year-${year.id}-empty` : undefined}
-                  onclick={() => handle_action(action, year)}
-                >
-                  {#if action === 'unpublish'}
-                    <RiEyeOffLine class="size-5" aria-hidden="true" />
-                  {:else}
-                    <RiCheckLine class="size-5" aria-hidden="true" />
-                  {/if}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="icon"
-                  disabled={pending_action !== null}
-                  class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
-                  title={SUPPORT_YEAR_ACTION_LABELS.delete}
-                  aria-label="{SUPPORT_YEAR_ACTION_LABELS.delete} rok {year.year}"
-                  onclick={() => handle_action('delete', year)}
-                >
-                  <RiDeleteBinLine class="size-5" aria-hidden="true" />
-                </Button>
-              </div>
-            </td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan={4} class="text-center">Zatím tu není žádný rok podpory.</td>
-          </tr>
-        {/each}
-      </Table>
+      <Table
+        rows={years}
+        get_key={(year) => year.id}
+        columns={[
+          { label: 'Rok', cell: title_cell, card: 'title' },
+          { label: 'Stav', cell: status_cell, card: 'status' },
+          { label: 'Projekty', cell: projects_cell, card: 'field', class: 'tabular-nums' },
+          { label: 'Akce', cell: actions_cell, card: 'actions' },
+        ]}
+        empty_text="Zatím tu není žádný rok podpory."
+        aria-labelledby="support-years-heading"
+      />
     </section>
   {/if}
 </div>

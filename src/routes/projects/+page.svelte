@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import { RiAddLine, RiDeleteBinLine, RiEditBoxLine } from 'svelte-remixicon'
+  import { RiAddLine, RiDeleteBinLine } from 'svelte-remixicon'
   import { delete_project, get_projects } from '$lib/api/projects'
   import {
     format_years,
@@ -12,9 +12,11 @@
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+  import EditLink from '$lib/components/EditLink.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
+  import type { TableCellContext } from '$lib/components/table-columns'
   import Table from '$lib/components/Table.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { toast } from '$lib/toast.svelte'
@@ -86,6 +88,54 @@
   })
 </script>
 
+{#snippet title_cell(project: AdminProject)}
+  <a
+    href={resolve('/projects/[id]', { id: project.id })}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {project.title}
+  </a>
+{/snippet}
+
+{#snippet funder_cell(project: AdminProject)}
+  {#if project.funder_name}
+    {project.funder_name}
+  {:else}
+    <span class="text-admin-canvas-muted">Bez poskytovatele</span>
+  {/if}
+{/snippet}
+
+{#snippet period_cell(project: AdminProject)}
+  {format_period(project.starts_on, project.ends_on)}
+{/snippet}
+
+{#snippet years_cell(project: AdminProject)}
+  {#if project.years.length > 0}
+    {format_years(project.years)}
+  {:else}
+    <span class="text-admin-canvas-muted">V žádném roce</span>
+  {/if}
+{/snippet}
+
+{#snippet actions_cell(project: AdminProject, { is_card }: TableCellContext)}
+  <EditLink
+    href={resolve('/projects/[id]', { id: project.id })}
+    label="Upravit projekt {project.title}"
+    is_touch={is_card}
+  />
+  <Button
+    variant="danger"
+    size={is_card ? 'icon-touch' : 'icon'}
+    disabled={is_deleting}
+    class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
+    title="Smazat"
+    aria-label="Smazat projekt {project.title}"
+    onclick={() => handle_delete(project)}
+  >
+    <RiDeleteBinLine class="size-5" aria-hidden="true" />
+  </Button>
+{/snippet}
+
 <svelte:head>
   <title>Projekty | Persefona administrace</title>
 </svelte:head>
@@ -134,70 +184,24 @@
         Všechny projekty
         <span class="font-normal text-admin-canvas-muted">({projects.length})</span>
       </h2>
-      <Table aria-labelledby="projects-heading">
-        {#snippet head()}
-          <th scope="col">Název</th>
-          <th scope="col">Poskytovatel</th>
-          <th scope="col">Období</th>
-          <th scope="col">Roky</th>
-          <th scope="col" class="w-1 text-end!">Akce</th>
-        {/snippet}
-
-        {#each projects as project (project.id)}
-          <tr>
-            <td class="min-w-56">
-              <a
-                href={resolve('/projects/[id]', { id: project.id })}
-                class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-              >
-                {project.title}
-              </a>
-            </td>
-            <td class="min-w-40 wrap-anywhere">
-              {#if project.funder_name}
-                {project.funder_name}
-              {:else}
-                <span class="text-admin-canvas-muted">Bez poskytovatele</span>
-              {/if}
-            </td>
-            <td class="text-nowrap">{format_period(project.starts_on, project.ends_on)}</td>
-            <td class="min-w-28">
-              {#if project.years.length > 0}
-                {format_years(project.years)}
-              {:else}
-                <span class="text-admin-canvas-muted">V žádném roce</span>
-              {/if}
-            </td>
-            <td class="text-end">
-              <div class="flex flex-nowrap items-center justify-end gap-1">
-                <a
-                  href={resolve('/projects/[id]', { id: project.id })}
-                  class="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-admin-canvas-fg transition-colors hover:bg-admin-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
-                  title="Upravit"
-                  aria-label="Upravit projekt {project.title}"
-                >
-                  <RiEditBoxLine class="size-5" aria-hidden="true" />
-                </a>
-                <Button
-                  variant="danger"
-                  size="icon"
-                  disabled={is_deleting}
-                  class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Smazat"
-                  aria-label="Smazat projekt {project.title}"
-                  onclick={() => handle_delete(project)}
-                >
-                  <RiDeleteBinLine class="size-5" aria-hidden="true" />
-                </Button>
-              </div>
-            </td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan={5} class="text-center">Zatím tu není žádný projekt.</td>
-          </tr>
-        {/each}
-      </Table>
+      <Table
+        rows={projects}
+        get_key={(project) => project.id}
+        columns={[
+          { label: 'Název', cell: title_cell, card: 'title', class: 'min-w-56' },
+          {
+            label: 'Poskytovatel',
+            cell: funder_cell,
+            card: 'field',
+            class: 'min-w-40 wrap-anywhere',
+          },
+          { label: 'Období', cell: period_cell, card: 'field', class: 'text-nowrap' },
+          { label: 'Roky', cell: years_cell, card: 'field', class: 'min-w-28' },
+          { label: 'Akce', cell: actions_cell, card: 'actions' },
+        ]}
+        empty_text="Zatím tu není žádný projekt."
+        aria-labelledby="projects-heading"
+      />
     </section>
   {/if}
 </div>

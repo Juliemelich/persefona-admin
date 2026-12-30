@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { resolve } from '$app/paths'
-  import { RiAddLine, RiDeleteBinLine, RiEditBoxLine } from 'svelte-remixicon'
+  import { RiAddLine, RiDeleteBinLine } from 'svelte-remixicon'
   import { delete_funder, get_funders } from '$lib/api/funders'
   import {
     FUNDER_IN_USE_HINT,
@@ -11,9 +11,11 @@
   import Alert from '$lib/components/Alert.svelte'
   import Button from '$lib/components/Button.svelte'
   import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+  import EditLink from '$lib/components/EditLink.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import Skeleton from '$lib/components/Skeleton.svelte'
   import Spinner from '$lib/components/Spinner.svelte'
+  import type { TableCellContext } from '$lib/components/table-columns'
   import Table from '$lib/components/Table.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { toast } from '$lib/toast.svelte'
@@ -89,6 +91,58 @@
   })
 </script>
 
+{#snippet title_cell(funder: AdminFunder)}
+  <a
+    href={resolve('/funders/[id]', { id: funder.id })}
+    class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
+  >
+    {funder.name}
+  </a>
+{/snippet}
+
+{#snippet logo_cell(funder: AdminFunder)}
+  {#if funder.logo_url}
+    <!-- The box of the website card, at half size, on its light ground. -->
+    <span
+      class="flex h-12 w-24 items-center justify-center rounded-md border border-admin-surface-border bg-admin-canvas p-1"
+    >
+      <img
+        src={funder.logo_url}
+        alt="Logo poskytovatele {funder.name}"
+        class="max-h-full max-w-full object-contain"
+        loading="lazy"
+      />
+    </span>
+  {:else}
+    <span class="text-admin-canvas-muted">Bez loga</span>
+  {/if}
+{/snippet}
+
+{#snippet projects_cell(funder: AdminFunder)}
+  {funder.project_count}
+{/snippet}
+
+{#snippet actions_cell(funder: AdminFunder, { is_card }: TableCellContext)}
+  {@const is_in_use = funder.project_count > 0}
+  <EditLink
+    href={resolve('/funders/[id]', { id: funder.id })}
+    label="Upravit poskytovatele {funder.name}"
+    is_touch={is_card}
+  />
+  <Button
+    variant="danger"
+    size={is_card ? 'icon-touch' : 'icon'}
+    disabled={is_deleting || is_in_use}
+    class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
+    title={is_in_use ? FUNDER_IN_USE_HINT : 'Smazat'}
+    aria-label="Smazat poskytovatele {funder.name}"
+    aria-describedby={is_in_use ? 'funders-in-use-hint' : undefined}
+    onclick={() => handle_delete(funder)}
+  >
+    <RiDeleteBinLine class="size-5" aria-hidden="true" />
+  </Button>
+{/snippet}
+
 <svelte:head>
   <title>Poskytovatelé | Persefona administrace</title>
 </svelte:head>
@@ -137,74 +191,18 @@
         Všichni poskytovatelé
         <span class="font-normal text-admin-canvas-muted">({funders.length})</span>
       </h2>
-      <Table aria-labelledby="funders-heading">
-        {#snippet head()}
-          <th scope="col">Jméno</th>
-          <th scope="col">Logo</th>
-          <th scope="col">Projekty</th>
-          <th scope="col" class="w-1 text-end!">Akce</th>
-        {/snippet}
-
-        {#each funders as funder (funder.id)}
-          {@const is_in_use = funder.project_count > 0}
-          <tr>
-            <td class="min-w-48">
-              <a
-                href={resolve('/funders/[id]', { id: funder.id })}
-                class="rounded-md font-medium wrap-anywhere text-admin-canvas-fg underline-offset-4 hover:text-admin-accent hover:underline"
-              >
-                {funder.name}
-              </a>
-            </td>
-            <td>
-              {#if funder.logo_url}
-                <!-- The box of the website card, at half size, on its light ground. -->
-                <span
-                  class="flex h-12 w-24 items-center justify-center rounded-md border border-admin-surface-border bg-admin-canvas p-1"
-                >
-                  <img
-                    src={funder.logo_url}
-                    alt="Logo poskytovatele {funder.name}"
-                    class="max-h-full max-w-full object-contain"
-                    loading="lazy"
-                  />
-                </span>
-              {:else}
-                <span class="text-admin-canvas-muted">Bez loga</span>
-              {/if}
-            </td>
-            <td class="tabular-nums">{funder.project_count}</td>
-            <td class="text-end">
-              <div class="flex flex-nowrap items-center justify-end gap-1">
-                <a
-                  href={resolve('/funders/[id]', { id: funder.id })}
-                  class="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-admin-canvas-fg transition-colors hover:bg-admin-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent"
-                  title="Upravit"
-                  aria-label="Upravit poskytovatele {funder.name}"
-                >
-                  <RiEditBoxLine class="size-5" aria-hidden="true" />
-                </a>
-                <Button
-                  variant="danger"
-                  size="icon"
-                  disabled={is_deleting || is_in_use}
-                  class="justify-center disabled:cursor-not-allowed disabled:opacity-50"
-                  title={is_in_use ? FUNDER_IN_USE_HINT : 'Smazat'}
-                  aria-label="Smazat poskytovatele {funder.name}"
-                  aria-describedby={is_in_use ? 'funders-in-use-hint' : undefined}
-                  onclick={() => handle_delete(funder)}
-                >
-                  <RiDeleteBinLine class="size-5" aria-hidden="true" />
-                </Button>
-              </div>
-            </td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan={4} class="text-center">Zatím tu není žádný poskytovatel.</td>
-          </tr>
-        {/each}
-      </Table>
+      <Table
+        rows={funders}
+        get_key={(funder) => funder.id}
+        columns={[
+          { label: 'Jméno', cell: title_cell, card: 'title', class: 'min-w-48' },
+          { label: 'Logo', cell: logo_cell, card: 'field' },
+          { label: 'Projekty', cell: projects_cell, card: 'field', class: 'tabular-nums' },
+          { label: 'Akce', cell: actions_cell, card: 'actions' },
+        ]}
+        empty_text="Zatím tu není žádný poskytovatel."
+        aria-labelledby="funders-heading"
+      />
       <p id="funders-in-use-hint" class="text-sm leading-5 text-admin-canvas-muted">
         Poskytovatele s projekty nejde smazat. {FUNDER_IN_USE_HINT}
       </p>
