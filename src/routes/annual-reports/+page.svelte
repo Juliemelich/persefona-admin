@@ -121,7 +121,7 @@
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Výroční zprávy"
-    description="Zprávy na stránce Kdo jsme. Web je řadí od nejnovějšího roku a ukazuje jen publikované."
+    description="Zprávy na stránce Kdo jsme. Web je řadí od nejnovějšího roku a ukazuje jen zveřejněné."
   >
     {#snippet actions()}
       <a

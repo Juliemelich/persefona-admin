@@ -4,26 +4,26 @@ import { ApiError, ApiValidationError } from '$lib/errors'
 export type CourseAction = 'publish' | 'unpublish' | 'delete'
 
 export const COURSE_ACTION_LABELS: Record<CourseAction, string> = {
-  publish: 'Publikovat',
+  publish: 'Zveřejnit',
   unpublish: 'Stáhnout z webu',
   delete: 'Smazat',
 }
 
 export const COURSE_ACTION_PROGRESS: Record<CourseAction, string> = {
-  publish: 'Publikování…',
+  publish: 'Zveřejňování…',
   unpublish: 'Stahování z webu…',
   delete: 'Mazání…',
 }
 
 // Without a full stop, so it can open a longer sentence too.
 export const COURSE_ACTION_DONE: Record<CourseAction, string> = {
-  publish: 'Kurz byl publikován',
+  publish: 'Kurz byl zveřejněn',
   unpublish: 'Kurz byl stažen z webu',
   delete: 'Kurz byl smazán',
 }
 
 export const COURSE_ACTION_ERROR_TITLES: Record<CourseAction, string> = {
-  publish: 'Kurz se nepodařilo publikovat',
+  publish: 'Kurz se nepodařilo zveřejnit',
   unpublish: 'Kurz se nepodařilo stáhnout z webu',
   delete: 'Kurz se nepodařilo smazat',
 }
@@ -77,8 +77,8 @@ export function get_course_action_error_message(action: CourseAction, error: unk
   }
   if (error instanceof ApiError && error.status === 409) {
     return action === 'publish'
-      ? 'Kurz už je publikovaný. Mohl ho mezitím publikovat někdo jiný.'
-      : 'Kurz už není publikovaný. Mohl ho mezitím stáhnout někdo jiný.'
+      ? 'Kurz už je zveřejněný. Mohl ho mezitím zveřejnit někdo jiný.'
+      : 'Kurz už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný.'
   }
   return get_common_error_message(error)
 }

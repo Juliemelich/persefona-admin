@@ -93,7 +93,7 @@
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Projekty"
-    description="Projekty, které financují poskytovatelé. Na webu jsou vidět v publikovaných rocích podpory, do kterých je přidáte."
+    description="Projekty, které financují poskytovatelé. Na webu jsou vidět ve zveřejněných rocích podpory, do kterých je přidáte."
   >
     {#snippet actions()}
       <a

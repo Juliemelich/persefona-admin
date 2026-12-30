@@ -143,10 +143,10 @@ describe('support year page', () => {
   it('allows publishing only with saved projects', async () => {
     const screen = await render_page(make_year({ projects: [] }))
 
-    await expect.element(screen.getByRole('button', { name: 'Publikovat' })).toBeDisabled()
+    await expect.element(screen.getByRole('button', { name: 'Zveřejnit' })).toBeDisabled()
     await expect
       .element(
-        screen.getByText('Publikovat půjde, až do roku přidáte a uložíte aspoň jeden projekt.')
+        screen.getByText('Zveřejnit půjde, až do roku přidáte a uložíte aspoň jeden projekt.')
       )
       .toBeVisible()
   })

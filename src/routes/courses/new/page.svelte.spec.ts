@@ -97,14 +97,14 @@ describe('new course page', () => {
   it('shows what publishing needs without sending anything', async () => {
     const screen = await render(Page)
     await screen.getByRole('textbox', { name: 'Název', exact: true }).fill('Nový kurz')
-    await screen.getByRole('button', { name: 'Publikovat' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit' }).click()
 
-    await expect.element(screen.getByRole('alert')).toHaveTextContent('Kurz zatím nejde publikovat')
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('Kurz zatím nejde zveřejnit')
     await expect
       .element(screen.getByRole('textbox', { name: 'Rozsah' }))
-      .toHaveAccessibleDescription('Před publikováním vyplňte rozsah.')
+      .toHaveAccessibleDescription('Před zveřejněním vyplňte rozsah.')
     await expect
-      .element(screen.getByText('Před publikováním přidejte do programu aspoň jeden blok.'))
+      .element(screen.getByText('Před zveřejněním přidejte do programu aspoň jeden blok.'))
       .toBeVisible()
     expect(post_course).not.toHaveBeenCalled()
   })

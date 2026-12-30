@@ -27,8 +27,8 @@ describe('get_action_confirmation', () => {
 describe('get_action_error_message', () => {
   it.each([
     ['publish', new ApiValidationError('Validation failed.', []), 'chybí povinný obsah'],
-    ['publish', new ApiError('Article is already published.', 409), 'už je publikovaný'],
-    ['unpublish', new ApiError('Article is not published.', 409), 'už není publikovaný'],
+    ['publish', new ApiError('Article is already published.', 409), 'už je zveřejněný'],
+    ['unpublish', new ApiError('Article is not published.', 409), 'už není zveřejněný'],
     ['delete', new ApiError('Article not found.', 404), 'už neexistuje'],
     ['publish', new ApiError('Unauthorized.', 401), 'Přihlášení vypršelo'],
     ['unpublish', new TypeError('Failed to fetch'), 'připojení k internetu'],

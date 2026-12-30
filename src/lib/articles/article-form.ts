@@ -24,7 +24,7 @@ const MESSAGES = {
   perex_required: 'Zadejte perex.',
   perex_too_long: `Perex může mít nejvýše ${MAX_PEREX_LENGTH} znaků.`,
   content_required: 'Napište obsah článku.',
-  cover_image_alt_required: 'Před publikováním popište obrázek pro čtenáře, kteří ho neuvidí.',
+  cover_image_alt_required: 'Před zveřejněním popište obrázek pro čtenáře, kteří ho neuvidí.',
 }
 
 // The API's field messages (articles `service.go` and `cover.go`), worded in English. The admin never

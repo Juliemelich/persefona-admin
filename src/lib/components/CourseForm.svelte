@@ -158,7 +158,7 @@
       form_error = {
         title: 'Kurz se nepodařilo uložit',
         text: is_published
-          ? 'Opravte zvýrazněná pole. Publikovaný kurz jde uložit jen celý, protože se změny hned ukážou na webu.'
+          ? 'Opravte zvýrazněná pole. Zveřejněný kurz jde uložit jen celý, protože se změny hned ukážou na webu.'
           : 'Opravte zvýrazněná pole a uložte znovu.',
       }
       return
@@ -190,7 +190,7 @@
     server_errors = {}
     if (Object.keys(validate_course_form(form_data, true)).length > 0) {
       form_error = {
-        title: 'Kurz zatím nejde publikovat',
+        title: 'Kurz zatím nejde zveřejnit',
         text: 'Doplňte zvýrazněná pole. Na webu musí mít kurz název, obor, větu do karty, rozsah, anotaci, lektorky a aspoň jeden blok programu.',
       }
       return
@@ -290,7 +290,7 @@
           <span class="text-admin-canvas-muted">
             {is_published
               ? 'Kurz je na webu. Uložené změny se tam projeví hned.'
-              : 'Na webu bude kurz vidět po publikování. Adresu vytváří API z názvu a po prvním publikování se už nemění.'}
+              : 'Na webu bude kurz vidět po zveřejnění. Adresu vytváří API z názvu a po prvním zveřejnění se už nemění.'}
           </span>
         </dd>
       </dl>
@@ -298,7 +298,7 @@
   {/if}
 
   <p class="leading-6 text-admin-canvas-muted">
-    Koncept stačí uložit s názvem. Pro publikování vyplňte všechna pole karty, anotaci, lektorky a
+    Koncept stačí uložit s názvem. Pro zveřejnění vyplňte všechna pole karty, anotaci, lektorky a
     aspoň jeden blok programu.
   </p>
 
@@ -554,8 +554,8 @@
     {#if !is_published}
       <p id="course-publish-hint">
         {current_course && !is_dirty
-          ? 'Kurz se po publikování hned zobrazí na webu.'
-          : 'Publikování nejdřív uloží formulář a pak kurz zobrazí na webu.'}
+          ? 'Kurz se po zveřejnění hned zobrazí na webu.'
+          : 'Zveřejnění nejdřív uloží formulář a pak kurz zobrazí na webu.'}
       </p>
     {/if}
   </div>

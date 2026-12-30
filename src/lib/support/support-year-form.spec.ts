@@ -80,6 +80,6 @@ describe('support year actions', () => {
     expect(get_support_year_action_error_message('publish', empty)).toContain('nemá žádný uložený')
     expect(
       get_support_year_action_error_message('publish', new ApiError('Already published.', 409))
-    ).toContain('už je publikovaný')
+    ).toContain('už je zveřejněný')
   })
 })

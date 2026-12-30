@@ -13,8 +13,8 @@ describe('get_translation_look', () => {
     ['missing', false, 'missing', 'Chybí'],
     ['draft', false, 'draft', 'Koncept'],
     ['draft', true, 'outdated', 'Koncept, k aktualizaci'],
-    ['published', false, 'published', 'Publikováno'],
-    ['published', true, 'outdated', 'Publikováno, k aktualizaci'],
+    ['published', false, 'published', 'Zveřejněno'],
+    ['published', true, 'outdated', 'Zveřejněno, k aktualizaci'],
   ] as const)('%s, outdated %s', (status, is_outdated, look, label) => {
     expect(get_translation_look({ status, is_outdated })).toEqual({ look, label })
   })
@@ -53,9 +53,9 @@ describe('API messages', () => {
   it.each([
     [400, 'Unsupported language.', /jazyk/],
     [404, 'Translation not found.', /už neexistuje/],
-    [404, 'Translation not available.', /zatím není publikovaný/],
-    [409, 'Translation is already published.', /už je publikovaný/],
-    [409, 'Translation is not published.', /už není publikovaný/],
+    [404, 'Translation not available.', /zatím není zveřejněný/],
+    [409, 'Translation is already published.', /už je zveřejněný/],
+    [409, 'Translation is not published.', /už není zveřejněný/],
     [401, 'Unauthorized', /Přihlášení vypršelo/],
     [500, 'Internal server error', /Zkuste to prosím znovu/],
   ])('explains %i %s', (status, message, expected) => {

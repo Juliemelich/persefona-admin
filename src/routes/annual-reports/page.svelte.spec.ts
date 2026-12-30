@@ -83,7 +83,7 @@ describe('annual reports page', () => {
 
     const screen = await render(Page)
 
-    const publish = screen.getByRole('button', { name: 'Publikovat zprávu 2023' })
+    const publish = screen.getByRole('button', { name: 'Zveřejnit zprávu 2023' })
     await expect.element(publish).toBeDisabled()
     await expect.element(publish).toHaveAccessibleDescription('Chybí PDF')
   })
@@ -99,13 +99,13 @@ describe('annual reports page', () => {
     })
 
     const screen = await render(Page)
-    await screen.getByRole('button', { name: 'Publikovat zprávu 2024' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit zprávu 2024' }).click()
 
     expect(publish_annual_report).toHaveBeenCalledWith('2')
     await expect
       .element(screen.getByRole('button', { name: 'Stáhnout z webu zprávu 2024' }))
       .toBeVisible()
-    expect(toast_texts()).toEqual(['Zpráva byla publikována.'])
+    expect(toast_texts()).toEqual(['Zpráva byla zveřejněna.'])
   })
 
   it('takes a report off the site only after a confirmation', async () => {

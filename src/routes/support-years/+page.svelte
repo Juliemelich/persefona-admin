@@ -126,7 +126,7 @@
 <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Roky podpory"
-    description="Záložky sekce Podporují nás na stránce Kdo jsme. Web je řadí od nejnovějšího roku a ukazuje jen publikované roky s aspoň jedním projektem."
+    description="Záložky sekce Podporují nás na stránce Kdo jsme. Web je řadí od nejnovějšího roku a ukazuje jen zveřejněné roky s aspoň jedním projektem."
   >
     {#snippet actions()}
       <a

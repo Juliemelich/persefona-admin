@@ -151,11 +151,11 @@ describe('articles page', () => {
       .element(draft_row.getByText('1. 2. 2026 9:00'))
       .toHaveAttribute('datetime', '2026-02-01T08:00:00Z')
 
-    const published = screen.getByRole('table', { name: 'Publikované (2)' })
-    await expect.element(published.getByRole('columnheader', { name: 'Publikováno' })).toBeVisible()
+    const published = screen.getByRole('table', { name: 'Zveřejněné (2)' })
+    await expect.element(published.getByRole('columnheader', { name: 'Zveřejněno' })).toBeVisible()
     const published_row = published.getByRole('row', { name: /Hotový článek/ })
     await expect.element(published_row).toHaveTextContent('hotovy-clanek')
-    await expect.element(published_row).toHaveTextContent('Publikováno')
+    await expect.element(published_row).toHaveTextContent('Zveřejněno')
     await expect
       .element(published_row.getByText('15. 3. 2026 11:30'))
       .toHaveAttribute('datetime', '2026-03-15T10:30:00Z')
@@ -185,7 +185,7 @@ describe('articles page', () => {
     await expect
       .element(
         screen
-          .getByRole('table', { name: /Publikované/ })
+          .getByRole('table', { name: /Zveřejněné/ })
           .getByRole('link', { name: 'Hotový článek', exact: true })
       )
       .toHaveAttribute('href', '/articles/2')
@@ -199,7 +199,7 @@ describe('articles page', () => {
 
     const screen = await render(Page)
 
-    const published = screen.getByRole('table', { name: 'Publikované (150)' })
+    const published = screen.getByRole('table', { name: 'Zveřejněné (150)' })
     await expect.element(published).toBeVisible()
     // The header row plus one row per article.
     expect(published.getByRole('row').all()).toHaveLength(151)
@@ -215,8 +215,8 @@ describe('articles page', () => {
       .element(screen.getByRole('table', { name: 'Koncepty (0)' }))
       .toHaveTextContent('Žádné koncepty.')
     await expect
-      .element(screen.getByRole('table', { name: 'Publikované (0)' }))
-      .toHaveTextContent('Žádné publikované články.')
+      .element(screen.getByRole('table', { name: 'Zveřejněné (0)' }))
+      .toHaveTextContent('Žádné zveřejněné články.')
   })
 
   it('shows an error and no partial list when either list fails to load', async () => {
@@ -259,11 +259,11 @@ describe('article actions on the articles page', () => {
 
     await expect.element(actions_cell).toHaveClass('text-end')
     await expect
-      .element(draft_row.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }))
+      .element(draft_row.getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' }))
       .toBeVisible()
 
     const published_row = screen
-      .getByRole('table', { name: 'Publikované (1)' })
+      .getByRole('table', { name: 'Zveřejněné (1)' })
       .getByRole('row', { name: /Hotový článek/ })
     const edit = published_row.getByRole('link', { name: 'Upravit článek Hotový článek' })
     const unpublish = published_row.getByRole('button', {
@@ -288,13 +288,13 @@ describe('article actions on the articles page', () => {
 
     await screen
       .getByRole('table', { name: /Koncepty/ })
-      .getByRole('button', { name: 'Publikovat článek Rozepsaný text' })
+      .getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' })
       .click()
 
     await expect.element(screen.getByRole('table', { name: 'Koncepty (0)' })).toBeVisible()
-    const published = screen.getByRole('table', { name: 'Publikované (2)' })
+    const published = screen.getByRole('table', { name: 'Zveřejněné (2)' })
     await expect.element(published.getByRole('row', { name: /Rozepsaný text/ })).toBeVisible()
-    await expect.poll(toast_texts).toContain('Článek byl publikován.')
+    await expect.poll(toast_texts).toContain('Článek byl zveřejněn.')
     expect(publish_article).toHaveBeenCalledExactlyOnceWith('1')
     expect(screen.getByRole('dialog').query()).toBeNull()
     expect(
@@ -308,7 +308,7 @@ describe('article actions on the articles page', () => {
   it('takes a published article off the site only after confirmation', async () => {
     const screen = await render_with_articles()
     const unpublish = screen
-      .getByRole('table', { name: /Publikované/ })
+      .getByRole('table', { name: /Zveřejněné/ })
       .getByRole('button', { name: 'Stáhnout z webu článek Hotový článek' })
 
     await unpublish.click()
@@ -321,12 +321,12 @@ describe('article actions on the articles page', () => {
 
     expect(unpublish_article).not.toHaveBeenCalled()
     expect(get_all_articles).not.toHaveBeenCalled()
-    await expect.element(screen.getByRole('table', { name: 'Publikované (1)' })).toBeVisible()
+    await expect.element(screen.getByRole('table', { name: 'Zveřejněné (1)' })).toBeVisible()
 
     await unpublish.click()
     await dialog.getByRole('button', { name: 'Stáhnout z webu' }).click()
 
-    await expect.element(screen.getByRole('table', { name: 'Publikované (0)' })).toBeVisible()
+    await expect.element(screen.getByRole('table', { name: 'Zveřejněné (0)' })).toBeVisible()
     const drafts = screen.getByRole('table', { name: 'Koncepty (2)' })
     await expect.element(drafts.getByRole('row', { name: /Hotový článek/ })).toBeVisible()
     expect(unpublish_article).toHaveBeenCalledExactlyOnceWith('2')
@@ -362,16 +362,16 @@ describe('article actions on the articles page', () => {
     const screen = await render_with_articles()
     vi.mocked(publish_article).mockRejectedValue(new ApiError('Article is already published.', 409))
 
-    await screen.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' }).click()
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Článek se nepodařilo publikovat')
-    await expect.element(screen.getByRole('alert')).toHaveTextContent('už je publikovaný')
+      .toHaveTextContent('Článek se nepodařilo zveřejnit')
+    await expect.element(screen.getByRole('alert')).toHaveTextContent('už je zveřejněný')
     await expect.element(screen.getByRole('table', { name: 'Koncepty (1)' })).toBeVisible()
-    await expect.element(screen.getByRole('table', { name: 'Publikované (1)' })).toBeVisible()
+    await expect.element(screen.getByRole('table', { name: 'Zveřejněné (1)' })).toBeVisible()
     await expect
-      .element(screen.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }))
+      .element(screen.getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' }))
       .toBeEnabled()
     expect(get_all_articles).not.toHaveBeenCalled()
   })
@@ -381,11 +381,11 @@ describe('article actions on the articles page', () => {
     const screen = await render_with_articles()
     vi.mocked(get_all_articles).mockRejectedValue(new ApiError('Internal server error.', 500))
 
-    await screen.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' }).click()
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Článek byl publikován, ale seznam článků se nepodařilo obnovit.')
+      .toHaveTextContent('Článek byl zveřejněn, ale seznam článků se nepodařilo obnovit.')
     expect(publish_article).toHaveBeenCalledOnce()
     await expect.element(screen.getByRole('table', { name: /Koncepty/ })).toBeVisible()
   })
@@ -394,11 +394,11 @@ describe('article actions on the articles page', () => {
     const screen = await render_with_articles()
     vi.mocked(publish_article).mockReturnValue(new Promise(() => {}))
 
-    await screen.getByRole('button', { name: 'Publikovat článek Rozepsaný text' }).click()
+    await screen.getByRole('button', { name: 'Zveřejnit článek Rozepsaný text' }).click()
 
     await expect
       .element(screen.getByRole('button', { name: 'Smazat článek Hotový článek' }))
       .toBeDisabled()
-    await expect.element(screen.getByRole('status')).toHaveTextContent('Publikování…')
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Zveřejňování…')
   })
 })

@@ -129,8 +129,8 @@ export function get_project_delete_confirmation(project: AdminProject): Confirma
     project.years.length === 0
       ? 'Projekt není zařazený v žádném roce.'
       : project.years.length === 1
-        ? `Zmizí z roku ${project.years[0]}, a pokud je rok publikovaný, i z webu.`
-        : `Zmizí z let ${format_years(project.years)}, a pokud jsou publikované, i z webu.`
+        ? `Zmizí z roku ${project.years[0]}, a pokud je rok zveřejněný, i z webu.`
+        : `Zmizí z let ${format_years(project.years)}, a pokud jsou zveřejněné, i z webu.`
   return {
     title: 'Smazat projekt',
     text: `Smazat projekt ${project.title}? ${years} Smazaný projekt nepůjde obnovit.`,

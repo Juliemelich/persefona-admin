@@ -127,7 +127,7 @@
       return ''
     }
     if (is_list_dirty) {
-      return 'Publikovat půjde, až uložíte změny projektů.'
+      return 'Zveřejnit půjde, až uložíte změny projektů.'
     }
     return year.projects.length === 0 ? NO_PROJECTS_HINT : ''
   })
@@ -582,7 +582,7 @@
           {#if year.status === 'draft'}
             Koncept. Na webu není vidět.
           {:else if year.projects.length === 0}
-            Publikovaný, ale bez projektů, takže na webu není vidět.
+            Zveřejněný, ale bez projektů, takže na webu není vidět.
           {:else}
             Rok je na webu jako záložka v sekci Podporují nás.
           {/if}

@@ -35,7 +35,7 @@ export function get_support_api_messages(
       'Projekt už neexistuje. Mohl ho mezitím smazat někdo jiný. Obnovte stránku.',
     'Duplicate item.': 'Projekt je v seznamu dvakrát. Obnovte stránku a zkuste to znovu.',
     'Add at least one project before publishing.':
-      'Před publikováním přidejte do roku aspoň jeden projekt a uložte ho.',
+      'Před zveřejněním přidejte do roku aspoň jeden projekt a uložte ho.',
     'File must be a PNG, WebP or JPEG image. Convert SVG to PNG.':
       'Logo musí být obrázek PNG, WebP nebo JPEG. SVG převeďte na PNG.',
     'A PNG, WebP or JPEG image is required in the "file" field.':

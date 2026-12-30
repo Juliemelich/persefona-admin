@@ -14,7 +14,7 @@ export function get_translation_look(state: Pick<TranslationState, 'status' | 'i
   if (state.status === 'missing') {
     return { look: 'missing', label: 'Chybí' }
   }
-  const label = state.status === 'published' ? 'Publikováno' : 'Koncept'
+  const label = state.status === 'published' ? 'Zveřejněno' : 'Koncept'
   return state.is_outdated
     ? { look: 'outdated', label: `${label}, k aktualizaci` }
     : { look: state.status, label }
@@ -23,25 +23,25 @@ export function get_translation_look(state: Pick<TranslationState, 'status' | 'i
 export type TranslationAction = 'publish' | 'unpublish' | 'delete'
 
 export const TRANSLATION_ACTION_LABELS: Record<TranslationAction, string> = {
-  publish: 'Publikovat překlad',
+  publish: 'Zveřejnit překlad',
   unpublish: 'Stáhnout překlad z webu',
   delete: 'Smazat překlad',
 }
 
 export const TRANSLATION_ACTION_PROGRESS: Record<TranslationAction, string> = {
-  publish: 'Publikování překladu…',
+  publish: 'Zveřejňování překladu…',
   unpublish: 'Stahování překladu z webu…',
   delete: 'Mazání překladu…',
 }
 
 export const TRANSLATION_ACTION_DONE: Record<TranslationAction, string> = {
-  publish: 'Anglický překlad byl publikován.',
+  publish: 'Anglický překlad byl zveřejněn.',
   unpublish: 'Anglický překlad byl stažen z webu.',
   delete: 'Anglický překlad byl smazán.',
 }
 
 export const TRANSLATION_ACTION_ERROR_TITLES: Record<TranslationAction, string> = {
-  publish: 'Překlad se nepodařilo publikovat',
+  publish: 'Překlad se nepodařilo zveřejnit',
   unpublish: 'Překlad se nepodařilo stáhnout z webu',
   delete: 'Překlad se nepodařilo smazat',
 }
@@ -109,9 +109,9 @@ const RELOAD = 'Obnovte stránku.'
 const GENERAL_API_MESSAGES: Record<string, string> = {
   'Unsupported language.': 'Tento jazyk administrace neumí uložit. Kontaktujte správce.',
   'Translation not found.': `Překlad už neexistuje. Mohl ho mezitím smazat někdo jiný. ${RELOAD}`,
-  'Translation not available.': `Překlad zatím není publikovaný. ${RELOAD}`,
-  'Translation is already published.': `Překlad už je publikovaný. Mohl ho mezitím publikovat někdo jiný. ${RELOAD}`,
-  'Translation is not published.': `Překlad už není publikovaný. Mohl ho mezitím stáhnout někdo jiný. ${RELOAD}`,
+  'Translation not available.': `Překlad zatím není zveřejněný. ${RELOAD}`,
+  'Translation is already published.': `Překlad už je zveřejněný. Mohl ho mezitím zveřejnit někdo jiný. ${RELOAD}`,
+  'Translation is not published.': `Překlad už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný. ${RELOAD}`,
 }
 
 export function get_translation_error_message(error: unknown) {

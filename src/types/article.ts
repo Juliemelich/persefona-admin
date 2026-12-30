@@ -2,7 +2,7 @@ export type ArticleStatus = 'draft' | 'published'
 
 export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
   draft: 'Koncept',
-  published: 'Publikováno',
+  published: 'Zveřejněno',
 }
 
 // Staff view of an article with its Czech translation, as `AdminArticle` in persefona-api.

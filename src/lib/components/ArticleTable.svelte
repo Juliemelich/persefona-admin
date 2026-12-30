@@ -52,7 +52,7 @@
     <th scope="col">Slug</th>
     <th scope="col">Stav</th>
     <th scope="col" class="text-nowrap">
-      {status === 'published' ? 'Publikováno' : 'Naposledy upraveno'}
+      {status === 'published' ? 'Zveřejněno' : 'Naposledy upraveno'}
     </th>
     <th scope="col" class="w-1 text-end!">Akce</th>
   {/snippet}

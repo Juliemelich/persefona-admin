@@ -89,7 +89,7 @@
       return 'Projekt zatím není v žádném roce, takže na webu není vidět.'
     }
     const label = years.length === 1 ? 'Rok' : 'Roky'
-    return `${label} ${format_years(years)}. Na webu je vidět v těch, které jsou publikované.`
+    return `${label} ${format_years(years)}. Na webu je vidět v těch, které jsou zveřejněné.`
   })
   let client_errors = $derived<ProjectFormErrors>({
     ...validate_project_form(form_data),
@@ -186,7 +186,7 @@
       is_submitted = false
       toast.success(
         data.years.length > 0
-          ? 'Projekt byl uložen. V publikovaných letech je změna na webu vidět hned.'
+          ? 'Projekt byl uložen. Ve zveřejněných letech je změna na webu vidět hned.'
           : 'Projekt byl uložen.'
       )
     } catch (error) {

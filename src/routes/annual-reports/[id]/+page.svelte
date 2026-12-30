@@ -196,7 +196,7 @@
           ? 'Soubor byl nahrán. Na webu je nový soubor vidět hned.'
           : was_replaced
             ? 'Soubor byl nahrazen.'
-            : 'Soubor byl nahrán. Zprávu teď můžete publikovat.'
+            : 'Soubor byl nahrán. Zprávu teď můžete zveřejnit.'
       )
     } catch (error) {
       // Aborted only when the page goes away, so there is nothing left to tell.
@@ -340,7 +340,7 @@
       <p class="leading-6 text-admin-canvas-muted">
         Soubor se uloží hned po výběru, bez tlačítka Uložit.
         {#if report.status === 'published'}
-          Zpráva je publikovaná, takže nový soubor bude na webu vidět hned.
+          Zpráva je zveřejněná, takže nový soubor bude na webu vidět hned.
         {/if}
       </p>
 

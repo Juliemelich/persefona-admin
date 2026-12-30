@@ -47,7 +47,7 @@ const GENERAL_FIELD_ERRORS: Record<string, string> = {
   year: 'Rok se nepodařilo uložit. Zkontrolujte ho a zkuste to znovu.',
   intro: 'Úvod se nepodařilo uložit. Zkontrolujte ho a zkuste to znovu.',
   project_ids: 'Projekty se nepodařilo uložit. Obnovte stránku a zkuste to znovu.',
-  projects: 'Rok se nepodařilo publikovat. Zkontrolujte jeho projekty.',
+  projects: 'Rok se nepodařilo zveřejnit. Zkontrolujte jeho projekty.',
 }
 
 export function get_support_year_field_errors(error: ApiValidationError, max_year: number) {
@@ -63,37 +63,36 @@ export function get_support_year_error_message(error: unknown) {
 export type SupportYearAction = 'publish' | 'unpublish' | 'delete'
 
 export const SUPPORT_YEAR_ACTION_LABELS: Record<SupportYearAction, string> = {
-  publish: 'Publikovat',
+  publish: 'Zveřejnit',
   unpublish: 'Stáhnout z webu',
   delete: 'Smazat',
 }
 
 export const SUPPORT_YEAR_ACTION_PROGRESS: Record<SupportYearAction, string> = {
-  publish: 'Publikování…',
+  publish: 'Zveřejňování…',
   unpublish: 'Stahování z webu…',
   delete: 'Mazání…',
 }
 
 // Without a full stop, so it can open a longer sentence too.
 export const SUPPORT_YEAR_ACTION_DONE: Record<SupportYearAction, string> = {
-  publish: 'Rok byl publikován',
+  publish: 'Rok byl zveřejněn',
   unpublish: 'Rok byl stažen z webu',
   delete: 'Rok byl smazán',
 }
 
 export const SUPPORT_YEAR_ACTION_ERROR_TITLES: Record<SupportYearAction, string> = {
-  publish: 'Rok se nepodařilo publikovat',
+  publish: 'Rok se nepodařilo zveřejnit',
   unpublish: 'Rok se nepodařilo stáhnout z webu',
   delete: 'Rok se nepodařilo smazat',
 }
 
-export const NO_PROJECTS_HINT =
-  'Publikovat půjde, až do roku přidáte a uložíte aspoň jeden projekt.'
+export const NO_PROJECTS_HINT = 'Zveřejnit půjde, až do roku přidáte a uložíte aspoň jeden projekt.'
 
 // The API keeps a published year that lost its last project, but the website leaves it out.
 export const HIDDEN_YEAR_WARNING = {
   title: 'Rok na webu není vidět',
-  text: 'Rok je publikovaný, ale nemá žádný projekt, a web takový rok nezobrazí. Přidejte do něj projekt, nebo ho stáhněte z webu.',
+  text: 'Rok je zveřejněný, ale nemá žádný projekt, a web takový rok nezobrazí. Přidejte do něj projekt, nebo ho stáhněte z webu.',
 }
 
 export function is_hidden_on_web(year: AdminSupportYear) {
@@ -129,7 +128,7 @@ export function get_remove_project_confirmation(
   is_last_on_web: boolean
 ): ConfirmationRequest {
   const hidden = is_last_on_web
-    ? ' Je to poslední projekt publikovaného roku, takže rok pak na webu nebude vidět.'
+    ? ' Je to poslední projekt zveřejněného roku, takže rok pak na webu nebude vidět.'
     : ''
   return {
     title: 'Odebrat projekt z roku',
@@ -140,12 +139,12 @@ export function get_remove_project_confirmation(
 
 export function get_support_year_action_error_message(action: SupportYearAction, error: unknown) {
   if (action === 'publish' && error instanceof ApiValidationError) {
-    return 'Rok nemá žádný uložený projekt. Přidejte projekt, uložte projekty a publikujte znovu.'
+    return 'Rok nemá žádný uložený projekt. Přidejte projekt, uložte projekty a zveřejněte znovu.'
   }
   if (error instanceof ApiError && error.status === 409) {
     return action === 'publish'
-      ? 'Rok už je publikovaný. Mohl ho mezitím publikovat někdo jiný.'
-      : 'Rok už není publikovaný. Mohl ho mezitím stáhnout někdo jiný.'
+      ? 'Rok už je zveřejněný. Mohl ho mezitím zveřejnit někdo jiný.'
+      : 'Rok už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný.'
   }
   return get_support_year_error_message(error)
 }

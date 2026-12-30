@@ -4,26 +4,26 @@ import { ApiError, ApiValidationError } from '$lib/errors'
 export type ArticleAction = 'publish' | 'unpublish' | 'delete'
 
 export const ARTICLE_ACTION_LABELS: Record<ArticleAction, string> = {
-  publish: 'Publikovat',
+  publish: 'Zveřejnit',
   unpublish: 'Stáhnout z webu',
   delete: 'Smazat',
 }
 
 export const ARTICLE_ACTION_PROGRESS: Record<ArticleAction, string> = {
-  publish: 'Publikování…',
+  publish: 'Zveřejňování…',
   unpublish: 'Stahování z webu…',
   delete: 'Mazání…',
 }
 
 // Without a full stop, so it can open a longer sentence too.
 export const ARTICLE_ACTION_DONE: Record<ArticleAction, string> = {
-  publish: 'Článek byl publikován',
+  publish: 'Článek byl zveřejněn',
   unpublish: 'Článek byl stažen z webu',
   delete: 'Článek byl smazán',
 }
 
 export const ARTICLE_ACTION_ERROR_TITLES: Record<ArticleAction, string> = {
-  publish: 'Článek se nepodařilo publikovat',
+  publish: 'Článek se nepodařilo zveřejnit',
   unpublish: 'Článek se nepodařilo stáhnout z webu',
   delete: 'Článek se nepodařilo smazat',
 }
@@ -60,8 +60,8 @@ export function get_action_error_message(action: ArticleAction, error: unknown) 
   }
   if (error instanceof ApiError && error.status === 409) {
     return action === 'publish'
-      ? 'Článek už je publikovaný. Mohl ho mezitím publikovat někdo jiný.'
-      : 'Článek už není publikovaný. Mohl ho mezitím stáhnout někdo jiný.'
+      ? 'Článek už je zveřejněný. Mohl ho mezitím zveřejnit někdo jiný.'
+      : 'Článek už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný.'
   }
   if (error instanceof ApiError && error.status === 401) {
     return 'Přihlášení vypršelo. Přihlaste se prosím znovu.'

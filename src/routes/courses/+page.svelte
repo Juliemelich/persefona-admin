@@ -103,7 +103,7 @@
         title: COURSE_ACTION_ERROR_TITLES[action],
         text:
           action === 'publish' && error instanceof ApiValidationError
-            ? 'Kurzu chybí povinný obsah. Otevřete ho, doplňte zvýrazněná pole a publikujte ho z formuláře.'
+            ? 'Kurzu chybí povinný obsah. Otevřete ho, doplňte zvýrazněná pole a zveřejněte ho z formuláře.'
             : get_course_action_error_message(action, error),
       }
       pending_action = null
@@ -239,7 +239,7 @@
           </h2>
           <p id="order-hint" class="leading-6 text-admin-canvas-muted">
             Tlačítky se šipkami posuňte kurz výš nebo níž. Koncepty se na webu neukazují, po
-            publikování se zařadí na své místo.
+            zveřejnění se zařadí na své místo.
           </p>
         </div>
 

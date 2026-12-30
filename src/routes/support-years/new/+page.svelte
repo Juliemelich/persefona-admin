@@ -94,7 +94,7 @@
 <div class="mx-auto grid max-w-4xl gap-8 px-4 py-8 md:px-8">
   <PageHeader
     title="Nový rok podpory"
-    description="Rok se uloží jako koncept. Potom do něj přidáte projekty a publikujete ho."
+    description="Rok se uloží jako koncept. Potom do něj přidáte projekty a zveřejníte ho."
     back={{ href: '/support-years', label: 'Zpět na roky podpory' }}
   />
 
