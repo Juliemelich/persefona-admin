@@ -17,7 +17,11 @@ RUN test -n "$PUBLIC_API_BASE_URL" && npm run build
 FROM nginx:1.31.2-alpine3.23@sha256:54f2a904c251d5a34adf545a72d32515a15e08418dae0266e23be2e18c66fefa
 
 COPY --from=builder /app/build /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY check-api-upstream.sh /docker-entrypoint.d/05-check-api-upstream.sh
 
-ENV PORT=80
+# API_UPSTREAM (required at runtime): address of persefona-api for the proxy of /v1/.
+ENV PORT=80 \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER="^(PORT|API_UPSTREAM|NGINX_LOCAL_RESOLVERS)$"
 EXPOSE 80
