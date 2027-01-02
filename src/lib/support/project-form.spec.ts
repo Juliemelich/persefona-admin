@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { ApiValidationError } from '$lib/errors'
 import {
   format_years,
   get_project_delete_confirmation,
+  get_project_field_errors,
   is_project_form_dirty,
   to_project_request,
   validate_project_form,
@@ -97,5 +99,19 @@ describe('deleting a project', () => {
   it('joins the years in Czech', () => {
     expect(format_years([2024, 2025, 2026])).toBe('2024, 2025 a 2026')
     expect(format_years([2026])).toBe('2026')
+  })
+})
+
+describe('working text marker', () => {
+  it('points at the funder when the marker is in its record', () => {
+    const message = 'Remove the working text marker before publishing.'
+    const errors = get_project_field_errors(
+      new ApiValidationError('Validation failed.', [
+        { field: 'perex', message },
+        { field: 'funder_id', message },
+      ])
+    )
+    expect(errors.perex).toContain('smažte značku [PRACOVNÍ TEXT]')
+    expect(errors.funder_id).toContain('v seznamu poskytovatelů')
   })
 })

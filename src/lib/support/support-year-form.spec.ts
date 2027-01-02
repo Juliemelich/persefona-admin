@@ -73,6 +73,21 @@ describe('support year actions', () => {
     )
   })
 
+  it('names the working texts that keep the year off the website', () => {
+    const message = 'Remove the working text marker before publishing.'
+    const marked = new ApiValidationError('Validation failed.', [
+      { field: 'intro', message },
+      { field: 'projects[1].title', message },
+      { field: 'projects[1].funder_logo_alt', message },
+    ])
+    const text = get_support_year_action_error_message('publish', marked, [
+      { title: 'Alfa' },
+      { title: 'Beta' },
+    ])
+    expect(text).toContain('Rok obsahuje pracovní text.')
+    expect(text).toContain('Kde je: úvod roku; projekt Beta (název, text loga poskytovatele).')
+  })
+
   it('explains the errors in Czech', () => {
     const empty = new ApiValidationError('Validation failed.', [
       { field: 'projects', message: 'Add at least one project before publishing.' },

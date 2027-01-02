@@ -1,5 +1,6 @@
 import type { ApiValidationError } from '$lib/errors'
 import { RICHTEXT_API_MESSAGES } from '$lib/richtext-messages'
+import { API_MARKER_MESSAGE, TRANSLATION_MESSAGES } from '$lib/translation/translation'
 import type { ArticleRequest } from '../../types/api'
 import { has_visible_text } from './reading-minutes'
 
@@ -31,6 +32,7 @@ const MESSAGES = {
 // shows them as they are: an unknown one gets its field's general text below.
 const API_MESSAGES: Record<string, string> = {
   ...RICHTEXT_API_MESSAGES,
+  [API_MARKER_MESSAGE]: TRANSLATION_MESSAGES.marker,
   'Title is required.': MESSAGES.title_required,
   'Title is required for publishing.': MESSAGES.title_required,
   'Title must not exceed 300 characters.': MESSAGES.title_too_long,

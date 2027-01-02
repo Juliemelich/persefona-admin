@@ -27,6 +27,13 @@ describe('get_action_confirmation', () => {
 describe('get_action_error_message', () => {
   it.each([
     ['publish', new ApiValidationError('Validation failed.', []), 'chybí povinný obsah'],
+    [
+      'publish',
+      new ApiValidationError('Validation failed.', [
+        { field: 'perex', message: 'Remove the working text marker before publishing.' },
+      ]),
+      'Článek obsahuje pracovní text',
+    ],
     ['publish', new ApiError('Article is already published.', 409), 'už je zveřejněný'],
     ['unpublish', new ApiError('Article is not published.', 409), 'už není zveřejněný'],
     ['delete', new ApiError('Article not found.', 404), 'už neexistuje'],

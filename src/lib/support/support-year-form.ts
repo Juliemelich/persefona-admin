@@ -1,5 +1,10 @@
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import {
+  API_MARKER_MESSAGE,
+  get_marker_publish_message,
+  has_marker_error,
+} from '$lib/translation/translation'
 import type { AdminSupportYear } from '../../types/support'
 import {
   MIN_SUPPORT_YEAR,
@@ -137,8 +142,47 @@ export function get_remove_project_confirmation(
   }
 }
 
-export function get_support_year_action_error_message(action: SupportYearAction, error: unknown) {
+const MARKED_PROJECT_FIELDS: Record<string, string> = {
+  title: 'název',
+  perex: 'popis',
+  funder_name: 'jméno poskytovatele',
+  funder_logo_alt: 'text loga poskytovatele',
+}
+
+// The working texts that keep a year off the website, by name: most of them are not on the page of
+// the year but in its projects and their funders (`projects[1].perex`).
+function get_marked_texts(error: ApiValidationError, projects: { title: string }[]) {
+  const places: string[] = []
+  const by_project: Record<number, string[]> = {}
+  for (const { field, message } of error.errors) {
+    const match = /^projects\[(\d+)\]\.(\w+)$/.exec(field)
+    if (message !== API_MARKER_MESSAGE) {
+      continue
+    }
+    if (match) {
+      const names = (by_project[Number(match[1])] ??= [])
+      names.push(MARKED_PROJECT_FIELDS[match[2]] ?? 'text')
+    } else if (field === 'intro') {
+      places.push('úvod roku')
+    }
+  }
+  for (const [index, names] of Object.entries(by_project)) {
+    const title = projects[Number(index)]?.title
+    places.push(`${title ? `projekt ${title}` : 'projekt'} (${names.join(', ')})`)
+  }
+  return places.join('; ')
+}
+
+// `projects` are the saved projects of the year, in their order.
+export function get_support_year_action_error_message(
+  action: SupportYearAction,
+  error: unknown,
+  projects: { title: string }[] = []
+) {
   if (action === 'publish' && error instanceof ApiValidationError) {
+    if (has_marker_error(error)) {
+      return `${get_marker_publish_message('Rok')} Kde je: ${get_marked_texts(error, projects)}.`
+    }
     return 'Rok nemá žádný uložený projekt. Přidejte projekt, uložte projekty a zveřejněte znovu.'
   }
   if (error instanceof ApiError && error.status === 409) {

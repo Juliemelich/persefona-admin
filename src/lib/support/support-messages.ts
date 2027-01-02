@@ -1,4 +1,5 @@
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { API_MARKER_MESSAGE, TRANSLATION_MESSAGES } from '$lib/translation/translation'
 
 // The earliest year of support (`support.MinYear` in persefona-api). The latest is next year, so
 // the coming year can be prepared as a draft.
@@ -15,6 +16,7 @@ export function get_support_api_messages(
   max_year = get_max_support_year()
 ): Record<string, string> {
   return {
+    [API_MARKER_MESSAGE]: TRANSLATION_MESSAGES.marker,
     'Must not be null.': 'Vyplňte toto pole.',
     'Name is required.': 'Vyplňte jméno poskytovatele.',
     'A funder with this name already exists.':

@@ -12,6 +12,7 @@ import {
 // `funder_handlers.go`). A new or reworded message there needs its translation in
 // `support-messages.ts` and its line here.
 const API_FIELD_MESSAGES = [
+  'Remove the working text marker before publishing.',
   'Must not be null.',
   'Must not exceed 200 characters.',
   'Must not exceed 1000 characters.',
