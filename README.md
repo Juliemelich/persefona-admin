@@ -16,18 +16,29 @@ cp .env.example .env   # then set PUBLIC_API_BASE_URL
 npm run dev
 ```
 
-`PUBLIC_API_BASE_URL` is the origin of `persefona-api` without a trailing slash, e.g.
-`http://localhost:3001` locally and `https://api.persefona.cz` in production (the admin runs on
-`https://admin.persefona.cz`).
+`PUBLIC_API_BASE_URL` is the origin the browser calls the API at, without a trailing slash:
+`http://localhost:3001` locally. In a deployment it is the address of the admin itself, e.g.
+`https://admin.persefona.cz`, because nginx forwards `/v1/*` to the API (see Deployment).
 
 Local ports are fixed to avoid colliding with M2safe: admin 5174, API 3001,
 PostgreSQL 5434, Valkey 6380, and Garage 9001. The API CORS allowlist must include
 `http://localhost:5174` for the local admin.
 
-## Production container
+## Deployment
 
-Set `PUBLIC_API_BASE_URL` as a Docker build argument in the admin service. On Railway, use
-`https://api.persefona.cz` without a trailing slash and set the service's target port to `80`.
+The Railway steps are in `persefona-api/deploy/railway/README.md`. nginx in the image serves the SPA
+and forwards `/v1/*` to the private address of the API (`API_UPSTREAM`). Path, cookies and
+`X-Real-IP` pass unchanged, so the session cookies belong to the address of the admin and the login
+works on any domain, `*.up.railway.app` included. The container refuses to start without
+`API_UPSTREAM`. Images and PDFs of published records come from the public address of the API.
+
+| Variable              | When            | Value                                                              |
+| --------------------- | --------------- | ------------------------------------------------------------------ |
+| `PUBLIC_API_BASE_URL` | build           | address of the admin itself, e.g. `https://admin.persefona.cz`     |
+| `PUBLIC_WEB_BASE_URL` | build, optional | address of the public website                                      |
+| `API_UPSTREAM`        | start           | e.g. `http://api.railway.internal:3001`, no path or trailing slash |
+| `PORT`                | start           | `80` by default; on Railway set it, the healthcheck uses it        |
+
 The URL is public and built into the SPA; changing it requires a rebuild, not just changing
 nginx's runtime environment. Do not pass credentials or API keys to this build.
 
@@ -38,15 +49,19 @@ it the links are left out. The production address is still to be confirmed by th
 
 ```sh
 docker build \
-  --build-arg PUBLIC_API_BASE_URL=http://localhost:3001 \
+  --build-arg PUBLIC_API_BASE_URL=http://localhost:8080 \
   --build-arg PUBLIC_WEB_BASE_URL=http://localhost:5175 \
   -t persefona-admin:local .
-docker run --rm -p 127.0.0.1:8080:80 persefona-admin:local
+docker run --rm -p 127.0.0.1:8080:80 \
+  -e API_UPSTREAM=http://host.docker.internal:3001 persefona-admin:local
 ```
 
 nginx returns the SPA for direct visits such as `/articles/15`. The client still checks the
 session and redirects an unauthenticated visitor to `/login`. Missing assets return `404`;
-fingerprinted assets are cached long-term, while the HTML and `/_app/env.js` are revalidated.
+fingerprinted assets are cached long-term, while the HTML and `/_app/env.js` are revalidated. Every
+response carries `X-Robots-Tag: noindex, nofollow`. The access log has no IP address, browser or
+referrer. The configuration is `nginx.conf.template`; uploads up to 40 MB pass to the API, which
+applies its own limits.
 
 ## Scripts
 
