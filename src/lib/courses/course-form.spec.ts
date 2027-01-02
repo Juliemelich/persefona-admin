@@ -271,3 +271,14 @@ describe('server field errors', () => {
     ).toEqual({ 'program[0].no': 'c', title: 'd' })
   })
 })
+
+describe('working text marker', () => {
+  it.each(['lead', 'meta[1]', 'for_whom[0]', 'program[1].text'])(
+    'explains the marker at %s',
+    (field) => {
+      expect(
+        translate_api_message(field, 'Remove the working text marker before publishing.')
+      ).toContain('smažte značku [PRACOVNÍ TEXT]')
+    }
+  )
+})

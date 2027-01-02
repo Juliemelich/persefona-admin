@@ -165,3 +165,15 @@ describe('get_server_field_errors', () => {
     expect(get_server_field_errors(error).perex).toBe('Zkontrolujte perex.')
   })
 })
+
+describe('working text marker', () => {
+  it.each(['title', 'perex', 'content_html', 'cover_image_alt'] as const)(
+    'explains the marker at %s',
+    (field) => {
+      const error = new ApiValidationError('Validation failed.', [
+        { field: field, message: 'Remove the working text marker before publishing.' },
+      ])
+      expect(get_server_field_errors(error)[field]).toContain('smažte značku [PRACOVNÍ TEXT]')
+    }
+  )
+})

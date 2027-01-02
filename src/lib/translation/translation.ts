@@ -93,8 +93,22 @@ export const TRANSLATION_MESSAGES = {
   required: 'Překlad se neodeslal celý. Obnovte stránku a zkuste to znovu.',
 }
 
+// The API's field message (`translation.MsgWorkingText`), the same in every section.
+export const API_MARKER_MESSAGE = 'Remove the working text marker before publishing.'
+
+// Whether the API refused a text because of a marker, so the page can say so instead of asking for
+// missing content.
+export function has_marker_error(error: ApiValidationError) {
+  return error.errors.some(({ message }) => message === API_MARKER_MESSAGE)
+}
+
+// For a record with a draft, after a refused publish. `where` names what to open or correct.
+export function get_marker_publish_message(where: string) {
+  return `${where} obsahuje pracovní text. Dokončete ho, smažte značku ${MARKERS} a zkuste to znovu.`
+}
+
 const API_MESSAGES: Record<string, string> = {
-  'Remove the working text marker before publishing.': TRANSLATION_MESSAGES.marker,
+  [API_MARKER_MESSAGE]: TRANSLATION_MESSAGES.marker,
   'Field is required.': TRANSLATION_MESSAGES.required,
 }
 

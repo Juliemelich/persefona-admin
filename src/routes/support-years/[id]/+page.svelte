@@ -342,7 +342,7 @@
       console.error(error)
       action_error = {
         title: SUPPORT_YEAR_ACTION_ERROR_TITLES[action],
-        text: get_support_year_action_error_message(action, error),
+        text: get_support_year_action_error_message(action, error, year.projects),
       }
       pending = null
       return

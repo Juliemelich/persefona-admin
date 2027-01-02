@@ -23,6 +23,15 @@ describe('course actions', () => {
     ).toBe('Kurz už není zveřejněný. Mohl ho mezitím stáhnout někdo jiný.')
   })
 
+  it('names the working text instead of missing content', () => {
+    const marked = new ApiValidationError('Validation failed.', [
+      { field: 'lead', message: 'Remove the working text marker before publishing.' },
+    ])
+    expect(get_course_action_error_message('publish', marked)).toBe(
+      'Kurz obsahuje pracovní text. Dokončete ho, smažte značku [PRACOVNÍ TEXT] nebo [WORKING DRAFT] a zkuste to znovu.'
+    )
+  })
+
   it('treats a rejected order as an outdated list', () => {
     const changed = new ApiError('Course list changed; reload and try again.', 409)
     const malformed = new ApiValidationError('Validation failed.', [

@@ -1,5 +1,6 @@
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { get_marker_publish_message, has_marker_error } from '$lib/translation/translation'
 
 export type CourseAction = 'publish' | 'unpublish' | 'delete'
 
@@ -73,6 +74,9 @@ function get_common_error_message(error: unknown) {
 
 export function get_course_action_error_message(action: CourseAction, error: unknown) {
   if (action === 'publish' && error instanceof ApiValidationError) {
+    if (has_marker_error(error)) {
+      return get_marker_publish_message('Kurz')
+    }
     return 'Kurzu chybí povinný obsah. Doplňte zvýrazněná pole a zkuste to znovu.'
   }
   if (error instanceof ApiError && error.status === 409) {

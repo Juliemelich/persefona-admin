@@ -32,6 +32,7 @@
   import Spinner from '$lib/components/Spinner.svelte'
   import { Confirmation } from '$lib/confirmation.svelte'
   import { ApiValidationError } from '$lib/errors'
+  import { has_marker_error } from '$lib/translation/translation'
   import { toast } from '$lib/toast.svelte'
   import type { AdminCourse } from '../../types/course'
 
@@ -102,7 +103,7 @@
       action_error = {
         title: COURSE_ACTION_ERROR_TITLES[action],
         text:
-          action === 'publish' && error instanceof ApiValidationError
+          action === 'publish' && error instanceof ApiValidationError && !has_marker_error(error)
             ? 'Kurzu chybí povinný obsah. Otevřete ho, doplňte zvýrazněná pole a zveřejněte ho z formuláře.'
             : get_course_action_error_message(action, error),
       }

@@ -1,4 +1,5 @@
 import type { ApiValidationError } from '$lib/errors'
+import { API_MARKER_MESSAGE, TRANSLATION_MESSAGES } from '$lib/translation/translation'
 import type { CourseRequest } from '../../types/api'
 import type { AdminCourse } from '../../types/course'
 import { next_key } from '$lib/repeatable/repeatable'
@@ -244,6 +245,7 @@ export function validate_course_form(form: CourseFormData, for_publish: boolean)
 // The API's field messages (`courses/validation.go`), worded in English. The admin never shows them
 // as they are: an unknown one gets its field's general text below.
 const API_MESSAGES: Record<string, string> = {
+  [API_MARKER_MESSAGE]: TRANSLATION_MESSAGES.marker,
   'Title is required.': MESSAGES.title_required,
   'Write the field in normal case; the website capitalises it.': MESSAGES.field_all_caps,
   'Item must not be blank.': MESSAGES.item_blank,

@@ -12,7 +12,8 @@ Layout and components follow `M2safe/m2safe-admin` and `Resot/resot-admin` (one 
 
 - API base URL is configured via `PUBLIC_API_BASE_URL`.
 - API session is cookie-based: Secure, HttpOnly, SameSite=Lax. Never store tokens in localStorage/sessionStorage or expose them to JavaScript.
-- Cross-origin requests include credentials. The API uses explicit CORS allowlists.
+- In a deployment the admin calls the API at its own address: nginx (`nginx.conf.template`) forwards `/v1/*` to `API_UPSTREAM`, so the cookies are same-site on any domain. Keep the path unchanged (the refresh cookie has `Path=/v1/auth`) and never add a route of the SPA under `/v1`.
+- Cross-origin requests (local development) include credentials. The API uses explicit CORS allowlists.
 - Every mutating request sends `X-Requested-With`; do not build form CSRF tokens.
 - Keep login page accessible without a session; redirect unauthenticated protected routes to `/login`; after successful login show the admin shell.
 - Production origins: `admin.persefona.cz` and `api.persefona.cz`.

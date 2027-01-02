@@ -1,5 +1,6 @@
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiError, ApiValidationError } from '$lib/errors'
+import { get_marker_publish_message, has_marker_error } from '$lib/translation/translation'
 
 export type ArticleAction = 'publish' | 'unpublish' | 'delete'
 
@@ -53,6 +54,9 @@ export function get_action_confirmation(
 
 export function get_action_error_message(action: ArticleAction, error: unknown) {
   if (action === 'publish' && error instanceof ApiValidationError) {
+    if (has_marker_error(error)) {
+      return get_marker_publish_message('Článek')
+    }
     return 'Článku chybí povinný obsah. Vyplňte název, perex a obsah a zkuste to znovu.'
   }
   if (error instanceof ApiError && error.status === 404) {

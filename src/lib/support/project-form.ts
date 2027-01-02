@@ -1,5 +1,6 @@
 import type { ConfirmationRequest } from '$lib/confirmation.svelte'
 import { ApiValidationError } from '$lib/errors'
+import { API_MARKER_MESSAGE } from '$lib/translation/translation'
 import type { ProjectRequest } from '../../types/api'
 import type { AdminProject } from '../../types/support'
 import { get_support_common_error, get_support_field_errors } from './support-messages'
@@ -106,7 +107,17 @@ const GENERAL_FIELD_ERRORS: Record<string, string> = {
 }
 
 export function get_project_field_errors(error: ApiValidationError): ProjectFormErrors {
-  return get_support_field_errors(error, GENERAL_FIELD_ERRORS)
+  const errors: ProjectFormErrors = get_support_field_errors(error, GENERAL_FIELD_ERRORS)
+  // The marker is in the record of the funder, not in a text of this form.
+  if (
+    error.errors.some(
+      ({ field, message }) => field === 'funder_id' && message === API_MARKER_MESSAGE
+    )
+  ) {
+    errors.funder_id =
+      'Projekt je na webu, ale jméno nebo text loga poskytovatele je pracovní. Nejdřív ho upravte v seznamu poskytovatelů.'
+  }
+  return errors
 }
 
 export const PROJECT_NOT_FOUND = 'Projekt už neexistuje. Mohl ho mezitím smazat někdo jiný.'
